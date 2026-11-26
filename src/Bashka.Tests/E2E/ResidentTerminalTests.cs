@@ -38,9 +38,8 @@ public class ResidentTerminalTests : BashkaAppTestBase
             Assert.That(await File.ReadAllTextAsync(file), Does.Contain("edited resident editor test"));
             Assert.That(Directory.GetFiles(directory), Is.EqualTo(new[] { file }));
             await UITest.WaitNoText("GNU nano");
-            await UITest.KeyInput(Key.F1, RawInputModifiers.Alt);
-            await UITest.WaitText("everything");
-            await UITest.KeyInput(Key.Escape);
+            await ShowLeftRoots();
+            await HideRoots();
         }
         finally
         {
@@ -71,9 +70,8 @@ public class ResidentTerminalTests : BashkaAppTestBase
             Assert.ThrowsAsync<OperationCanceledException>(async () =>
                 await execution.WaitAsync(TimeSpan.FromSeconds(20)));
             await UITest.WaitNoText("Resident ready");
-            await UITest.KeyInput(Key.F1, RawInputModifiers.Alt);
-            await UITest.WaitText("everything");
-            await UITest.KeyInput(Key.Escape);
+            await ShowLeftRoots();
+            await HideRoots();
         }
         finally
         {

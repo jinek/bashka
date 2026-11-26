@@ -1,0 +1,102 @@
+using System.Text.RegularExpressions;
+using Autofac;
+using Avalonia;
+using Avalonia.Input;
+using Avalonia.Threading;
+using Bashka.Launcher;
+using Bashka.Plugins.Core.Abstract;
+using Bashka.Plugins.Core.Abstract.Data;
+using Bashka.Plugins.Core.Abstract.Surrounding;
+using Bashka.Plugins.Core.Configuration;
+using Bashka.Plugins.Core.Orthodox;
+using Bashka.Tests.Helpers;
+
+namespace Bashka.Tests.E2E;
+
+[TestFixture]
+public class FavoritesTests : BashkaAppTestBase
+{
+    private static string Sandbox => Path.Combine(TestContext.CurrentContext.TestDirectory, "E2ESandbox");
+
+    private static string First =>
+        Path.Combine(TestContext.CurrentContext.TestDirectory, "CurrentRowSandbox", "first");
+
+    private static OrthodoxCommander Commander => MainWindow.Scope.Resolve<OrthodoxCommander>();
+
+    [TearDown]
+    public void DeleteFavorites()
+    {
+        TestDataDirectory.DeleteSettings();
+        if (Directory.Exists(RootsCatalog.FavoritesDirectory)) Directory.Delete(RootsCatalog.FavoritesDirectory, true);
+    }
+
+    protected override AppBuilder CreateAppBuilder()
+    {
+        AppBuilder builder = base.CreateAppBuilder();
+        Directory.CreateDirectory(Path.GetDirectoryName(Settings.StateFilePath)!);
+        DeleteFavorites();
+        Directory.CreateDirectory(RootsCatalog.FavoritesDirectory);
+        File.WriteAllText(Path.Combine(RootsCatalog.FavoritesDirectory, "root.desktop"),
+            "[Desktop Entry]\nType=Link\nName=Root\nURL=file:///\n");
+        File.WriteAllText(Settings.StateFilePath,
+            $"[OrthodoxCommander(state)]\nLeftPath = {First}\nRightPath = {Sandbox}\n");
+        return builder;
+    }
+
+    [Test]
+    public async Task FavoritesAreAddedMergedAndDeleted()
+    {
+        await UITest.WaitNoText("Processing");
+        await UITest.WaitBuffer(_ => Commander.LeftPanel?.CurrentCatalog?.CurrentPath == First &&
+                                     Commander.RightPanel?.CurrentCatalog?.CurrentPath == Sandbox,
+            "Panels are not opened at the saved locations");
+
+        // the first root is the location of another panel, merged with the same pre-saved one, named by full path
+        await ShowLeftRoots();
+        await UITest.WaitBuffer(_ => LeftRoots() is [{ Path: var path, Name: var name }, ..] &&
+                                     path == Sandbox && name == Sandbox,
+            "The first root is not the location of the right panel");
+        Assert.That(LeftRoots().Count(entry => entry.Path == Sandbox), Is.EqualTo(1),
+            "Location of another panel is not merged with the pre-saved one");
+        Assert.That(LeftRoots().Single(entry => entry.Path == First).Name, Is.EqualTo(First));
+        Assert.That(LeftRoots().Single(entry => entry.Path == "/").Name, Is.EqualTo("Root"),
+            "Favorite is not merged with the drive of the file system catalog");
+        Assert.That(LeftRoots().GroupBy(entry => (entry.ParentCatalog.TypeKey, entry.Path)),
+            Has.All.Matches<IGrouping<(string, string), Entry>>(group => group.Count() == 1), "Roots are duplicated");
+        await HideRoots();
+
+        // added favorite is merged with the pre-saved location of the left panel
+        await UITest.KeyInput(Key.F3, RawInputModifiers.Alt);
+        await UITest.WaitBuffer(_ => LeftRoots().Count(entry => entry.Path == First) == 1 &&
+                                     LeftRoots().Where(entry => entry.Path == First).Any(IsLeftUserFavorite),
+            "Added favorite is not shown once among roots");
+        Assert.That(Directory.GetFiles(RootsCatalog.FavoritesDirectory), Has.Length.EqualTo(2));
+
+        // deleting from everything/favorites opened in the panel
+        await Dispatcher.UIThread.InvokeAsync(() =>
+            Commander.LeftPanel!.SelectedRoot = LeftRoots().Single(entry => entry.Name == "everything"));
+        await UITest.WaitText(@"║favorites ");
+        await QuickSearchAndOpen("favorites");
+        await UITest.WaitBuffer(_ => Commander.LeftPanel!.CurrentCatalog?.CurrentPath == "everything/favorites",
+            "Favorites are not opened in the panel");
+        await QuickSearchAndSelect("*first");
+        await UITest.KeyInput(Key.F8);
+        await UITest.WaitText($"Remove {Regex.Escape(First)} from favorites\\?");
+        await UITest.KeyInput(Key.Enter);
+        await UITest.WaitBuffer(_ => !LeftRoots().Where(entry => entry.Path == First).Any(IsLeftUserFavorite),
+            "Deleted favorite is still among roots");
+        Assert.That(Directory.GetFiles(RootsCatalog.FavoritesDirectory), Has.Length.EqualTo(1));
+        Assert.That(LeftRoots().Count(entry => entry.Path == First), Is.EqualTo(1),
+            "Pre-saved location is kept after the favorite is deleted");
+    }
+
+    private static Entry[] LeftRoots()
+    {
+        return [.. Commander.LeftPanel?.Roots ?? []];
+    }
+
+    private static bool IsLeftUserFavorite(Entry entry)
+    {
+        return ((RootsCatalog)Commander.LeftPanel!.RootsCatalog).IsUserFavorite(entry);
+    }
+}

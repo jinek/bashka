@@ -20,7 +20,7 @@ public static class BashkaHelpers
             .Select(Normalize)
             .Contains(Normalize(Environment.CurrentDirectory));
 
-    private static string Normalize(string directory)
+    public static string Normalize(string directory)
     {
         return Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory));
     }

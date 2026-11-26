@@ -50,6 +50,7 @@ public sealed class FoundationModule : Module
         builder.RegisterFCommand<MoveCommand, ShellCatalog>(FunctionPage.Default, FunctionKey.F6, "RenMov");
         builder.RegisterFCommand<RenameCommand, ShellCatalog>(FunctionPage.Shift, FunctionKey.F6, "Rename");
         builder.RegisterFCommand<MkdirCommand, ShellCatalog>(FunctionPage.Default, FunctionKey.F7, "MkFold");
+        builder.RegisterFCommand<AddFavoriteCommand, FileSystemCatalog>(FunctionPage.Alt, FunctionKey.F3, "+Fav");
         builder.RegisterFCommand<NewConnectionCommand, ConnectionsCatalog>(FunctionPage.Shift, FunctionKey.F4,
             "NewConn");
         builder.RegisterEnterCommand<NewConnectionEntryCommand>();
