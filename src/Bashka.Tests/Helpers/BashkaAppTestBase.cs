@@ -1,7 +1,11 @@
 using System.Reflection;
+using Autofac;
 using Avalonia;
+using Avalonia.Input;
 using Avalonia.Threading;
 using Bashka.Launcher;
+using Bashka.Plugins.Core.Abstract;
+using Bashka.Plugins.Core.Orthodox;
 using Bashka.Plugins.Core.Configuration;
 using Consolonia.Core.Drawing.PixelBufferImplementation;
 using Consolonia.NUnit;
@@ -19,6 +23,37 @@ public abstract class BashkaAppTestBase() : ConsoloniaAppTestBase<App>(new Pixel
         // panel locations are restored from the state, every test starts from the default ones
         if (File.Exists(Settings.StateFilePath)) File.Delete(Settings.StateFilePath);
         return base.CreateAppBuilder();
+    }
+
+    protected static IPanel LeftPanel => MainWindow.Scope.Resolve<OrthodoxCommander>().LeftPanel!;
+
+    /// <summary>
+    ///     Checks the model, as visible roots depend on favorites of the machine
+    /// </summary>
+    protected async Task ShowLeftRoots()
+    {
+        await UITest.KeyInput(Key.F1, RawInputModifiers.Alt);
+        await UITest.WaitBuffer(_ => LeftPanel.IsRootsVisible && LeftPanel.Roots.Any(entry => entry.Name == "everything"),
+            "Roots of the left panel are not shown");
+    }
+
+    protected async Task HideRoots()
+    {
+        await UITest.KeyInput(Key.Escape);
+        await UITest.WaitBuffer(_ => !LeftPanel.IsRootsVisible, "Roots of the left panel are not hidden");
+    }
+
+    protected async Task QuickSearchAndSelect(string pattern)
+    {
+        await UITest.KeyInput(Key.F, RawInputModifiers.Control);
+        await UITest.StringInput(pattern);
+        await UITest.KeyInput(Key.Escape);
+    }
+
+    protected async Task QuickSearchAndOpen(string pattern)
+    {
+        await QuickSearchAndSelect(pattern);
+        await UITest.KeyInput(Key.Enter);
     }
 
     [SetUp]
