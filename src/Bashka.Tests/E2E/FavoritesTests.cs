@@ -109,6 +109,8 @@ public class FavoritesTests : BashkaAppTestBase
         await UITest.WaitNoText("Processing");
         Assert.That(Commander.LeftPanel!.CurrentCatalog!.CurrentPath, Is.EqualTo("/tmp"),
             "The chosen root is entered again");
+        Assert.That(Commander.RightPanel!.Roots.ToArray() is [{ Path: "/tmp" }, FavoriteEntry { Name: "Root" }, ..], Is.True,
+            "A panel is listed not only by its current location");
     }
 
     private static Entry[] LeftRoots()
