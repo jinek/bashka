@@ -51,12 +51,11 @@ public class FavoritesTests : BashkaAppTestBase
                                      Commander.RightPanel?.CurrentCatalog?.CurrentPath == Sandbox,
             "Panels are not opened at the saved locations");
 
-        // locations of panels go first, merged with the same pre-saved ones, named by full path
+        // the first root is the location of another panel, merged with the same pre-saved one, named by full path
         await ShowLeftRoots();
-        await UITest.WaitBuffer(_ => LeftRoots() is [var first, var second, ..] &&
-                                     new[] { first, second }.All(entry => entry.Name == entry.Path) &&
-                                     new[] { first.Path, second.Path }.Order().SequenceEqual(new[] { First, Sandbox }.Order()),
-            "The first roots are not the locations of the panels");
+        await UITest.WaitBuffer(_ => LeftRoots() is [{ Path: var path, Name: var name }, ..] &&
+                                     path == Sandbox && name == Sandbox,
+            "The first root is not the location of the right panel");
         Assert.That(LeftRoots().Count(entry => entry.Path == Sandbox), Is.EqualTo(1),
             "Location of another panel is not merged with the pre-saved one");
         Assert.That(LeftRoots().Single(entry => entry.Path == First).Name, Is.EqualTo(First));
@@ -104,9 +103,9 @@ public class FavoritesTests : BashkaAppTestBase
         await UITest.WaitBuffer(_ => Commander.LeftPanel!.CurrentCatalog?.CurrentPath == "/", "Root is not entered");
         await Dispatcher.UIThread.InvokeAsync(() => Commander.LeftPanel!.CurrentCatalog!.NavigateAsync("tmp"));
         await Dispatcher.UIThread.InvokeAsync(() => Commander.RightPanel!.CurrentCatalog!.NavigateBack());
-        await UITest.WaitBuffer(_ => LeftRoots() is [{ Path: var right }, { Path: "/tmp" }, ..] &&
+        await UITest.WaitBuffer(_ => LeftRoots() is [{ Path: var right }, ..] &&
                                      right == Commander.RightPanel!.CurrentCatalog!.CurrentPath,
-            "Roots do not follow the panels, the most recent first");
+            "The first root does not follow the location of the right panel");
         await UITest.WaitNoText("Processing");
         Assert.That(Commander.LeftPanel!.CurrentCatalog!.CurrentPath, Is.EqualTo("/tmp"),
             "The chosen root is entered again");
