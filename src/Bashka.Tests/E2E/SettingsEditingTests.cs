@@ -82,11 +82,9 @@ public class SettingsEditingTests : BashkaAppTestBase
     public async Task SettingsAreOpenedFromOptionsMenuInsteadOfRoots()
     {
         await UITest.WaitNoText("Processing");
-        await UITest.KeyInput(Key.F1, RawInputModifiers.Alt);
-        await UITest.WaitText("everything");
-        await UITest.WaitNoText("orthodoxcommander");
-        await UITest.KeyInput(Key.Escape);
-        await UITest.WaitNoText("everything");
+        await ShowLeftRoots();
+        Assert.That(LeftPanel.Roots.Select(entry => entry.Name), Has.None.EqualTo("Settings"));
+        await HideRoots();
 
         await UITest.KeyInput(Key.F9);
         await UITest.KeyInput(3, Key.Right);

@@ -51,11 +51,12 @@ public class FavoritesTests : BashkaAppTestBase
                                      Commander.RightPanel?.CurrentCatalog?.CurrentPath == Sandbox,
             "Panels are not opened at the saved locations");
 
-        // the first root is the location of another panel, merged with the same pre-saved one, named by full path
+        // locations of panels go first, merged with the same pre-saved ones, named by full path
         await ShowLeftRoots();
-        await UITest.WaitBuffer(_ => LeftRoots() is [{ Path: var path, Name: var name }, ..] &&
-                                     path == Sandbox && name == Sandbox,
-            "The first root is not the location of the right panel");
+        await UITest.WaitBuffer(_ => LeftRoots() is [var first, var second, ..] &&
+                                     new[] { first, second }.All(entry => entry.Name == entry.Path) &&
+                                     new[] { first.Path, second.Path }.Order().SequenceEqual(new[] { First, Sandbox }.Order()),
+            "The first roots are not the locations of the panels");
         Assert.That(LeftRoots().Count(entry => entry.Path == Sandbox), Is.EqualTo(1),
             "Location of another panel is not merged with the pre-saved one");
         Assert.That(LeftRoots().Single(entry => entry.Path == First).Name, Is.EqualTo(First));
@@ -68,7 +69,7 @@ public class FavoritesTests : BashkaAppTestBase
         // added favorite is merged with the pre-saved location of the left panel
         await UITest.KeyInput(Key.F3, RawInputModifiers.Alt);
         await UITest.WaitBuffer(_ => LeftRoots().Count(entry => entry.Path == First) == 1 &&
-                                     LeftRoots().Where(entry => entry.Path == First).Any(IsLeftUserFavorite),
+                                     LeftRoots().Where(entry => entry.Path == First).OfType<FavoriteEntry>().Any(),
             "Added favorite is not shown once among roots");
         Assert.That(Directory.GetFiles(RootsCatalog.FavoritesDirectory), Has.Length.EqualTo(2));
 
@@ -83,20 +84,36 @@ public class FavoritesTests : BashkaAppTestBase
         await UITest.KeyInput(Key.F8);
         await UITest.WaitText($"Remove {Regex.Escape(First)} from favorites\\?");
         await UITest.KeyInput(Key.Enter);
-        await UITest.WaitBuffer(_ => !LeftRoots().Where(entry => entry.Path == First).Any(IsLeftUserFavorite),
+        await UITest.WaitBuffer(_ => !LeftRoots().Where(entry => entry.Path == First).OfType<FavoriteEntry>().Any(),
             "Deleted favorite is still among roots");
         Assert.That(Directory.GetFiles(RootsCatalog.FavoritesDirectory), Has.Length.EqualTo(1));
         Assert.That(LeftRoots().Count(entry => entry.Path == First), Is.EqualTo(1),
             "Pre-saved location is kept after the favorite is deleted");
+
+        // a location follows its panel, the rest of roots is not reloaded
+        Entry everything = LeftRoots().Single(entry => entry.Name == "everything");
+        await Dispatcher.UIThread.InvokeAsync(() => Commander.RightPanel!.CurrentCatalog!.NavigateBack());
+        await UITest.WaitBuffer(_ => LeftRoots() is [{ Path: var path }, ..] && path != Sandbox &&
+                                     path == Commander.RightPanel!.CurrentCatalog!.CurrentPath,
+            "The first root does not follow the location of the right panel");
+        Assert.That(LeftRoots(), Has.Some.SameAs(everything), "Roots are reloaded");
+
+        // the chosen root is not entered again when roots follow the panels
+        await Dispatcher.UIThread.InvokeAsync(() =>
+            Commander.LeftPanel!.SelectedRoot = LeftRoots().Single(entry => entry.Name == "Root"));
+        await UITest.WaitBuffer(_ => Commander.LeftPanel!.CurrentCatalog?.CurrentPath == "/", "Root is not entered");
+        await Dispatcher.UIThread.InvokeAsync(() => Commander.LeftPanel!.CurrentCatalog!.NavigateAsync("tmp"));
+        await Dispatcher.UIThread.InvokeAsync(() => Commander.RightPanel!.CurrentCatalog!.NavigateBack());
+        await UITest.WaitBuffer(_ => LeftRoots() is [{ Path: var right }, { Path: "/tmp" }, ..] &&
+                                     right == Commander.RightPanel!.CurrentCatalog!.CurrentPath,
+            "Roots do not follow the panels, the most recent first");
+        await UITest.WaitNoText("Processing");
+        Assert.That(Commander.LeftPanel!.CurrentCatalog!.CurrentPath, Is.EqualTo("/tmp"),
+            "The chosen root is entered again");
     }
 
     private static Entry[] LeftRoots()
     {
         return [.. Commander.LeftPanel?.Roots ?? []];
-    }
-
-    private static bool IsLeftUserFavorite(Entry entry)
-    {
-        return ((RootsCatalog)Commander.LeftPanel!.RootsCatalog).IsUserFavorite(entry);
     }
 }

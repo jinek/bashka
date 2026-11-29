@@ -8,7 +8,7 @@ namespace Bashka.Plugins.Core.Abstract.Surrounding;
 public class RootsSettings
 {
     /// <summary>
-    ///     Home, user directories (XDG, special folders) and GTK bookmarks
+    ///     Home and the directories of the desktop: XDG user directories, GTK bookmarks, Quick access of Windows
     /// </summary>
     public bool ShowSystemFavorites { get; init; }
 

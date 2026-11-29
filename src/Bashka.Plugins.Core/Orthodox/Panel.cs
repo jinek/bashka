@@ -24,12 +24,14 @@ public class Panel : BaseObject, IPanel
     private readonly OrthodoxCommanderSettings _settings;
     private readonly OrthodoxCommanderState _state;
     private string? _defaultCatalogTypeKey;
+    private bool _isRootsUpdating;
 
     public Panel(ICommandSelector commandSelector,
         IIndex<string, ICatalog> catalogsFactory,
         IShellConnection shellConnection,
         OrthodoxCommanderSettings settings,
-        OrthodoxCommanderState state)
+        OrthodoxCommanderState state,
+        CatalogLocations catalogLocations)
     {
         _settings = settings;
         _state = state;
@@ -67,7 +69,19 @@ public class Panel : BaseObject, IPanel
 
         RootsCatalog.WhenPropertyChanged(catalog => catalog.Children)
             .Skip(1)
-            .Subscribe(_ => { OnPropertyChanged(nameof(Roots)); });
+            .Subscribe(_ =>
+            {
+                // the combo box restores its selection after the list is replaced, it is not a choice of the user
+                _isRootsUpdating = true;
+                try
+                {
+                    OnPropertyChanged(nameof(Roots));
+                }
+                finally
+                {
+                    _isRootsUpdating = false;
+                }
+            });
 
         this.WhenPropertyChanged(panel => panel.CurrentCatalog)
             .Where(value => value.Value != null)
@@ -81,9 +95,13 @@ public class Panel : BaseObject, IPanel
             });
 
         this.WhenChanged(panel => panel.CurrentCatalog!.CurrentPath, (panel, _) => panel.CurrentCatalog)
-            .Where(catalog => catalog is { CurrentPath.Length: > 0 } && catalog.TypeKey == _defaultCatalogTypeKey &&
-                              IsOnDefaultConnection)
-            .Subscribe(catalog => SavedLocation = catalog!.CurrentPath);
+            .Where(catalog => catalog is { CurrentPath.Length: > 0 })
+            .Subscribe(catalog =>
+            {
+                catalogLocations.Update(catalog!, ShellConnection, catalog!.CurrentPath!);
+                if (catalog.TypeKey == _defaultCatalogTypeKey && IsOnDefaultConnection)
+                    SavedLocation = catalog.CurrentPath;
+            });
     }
 
     [AutoWire] public Lazy<OrthodoxCommander> Commander { get; [UsedImplicitly] internal init; } = null!;
@@ -255,7 +273,7 @@ public class Panel : BaseObject, IPanel
     [UsedImplicitly]
     public async void OnSelectedRootChanged(Entry? _, Entry? newRoot)
     {
-        if (newRoot == null)
+        if (newRoot == null || _isRootsUpdating)
             return;
 
         _catalogStack.Clear();
