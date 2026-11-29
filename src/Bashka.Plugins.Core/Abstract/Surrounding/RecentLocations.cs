@@ -5,7 +5,7 @@ namespace Bashka.Plugins.Core.Abstract.Surrounding;
 /// <summary>
 ///     Last location of each catalog shown in a panel, the most recent first
 /// </summary>
-public sealed class CatalogLocations : INotifyPropertyChanged
+public sealed class RecentLocations : INotifyPropertyChanged
 {
     public IReadOnlyList<(ICatalog Catalog, IShellConnection ShellConnection, string Path)> Recent
     {
