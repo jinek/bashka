@@ -15,7 +15,7 @@ public sealed class CoreModule : Module
     {
         builder.RegisterType<CommandExecutionContext>().AsSelf();
         builder.FullRegister<RootsCatalog, ICatalog>().Keyed<ICatalog>(ICatalog.RootCatalogKey);
-        builder.RegisterType<CatalogLocations>().AsSelf().InstancePerHierarchy();
+        builder.RegisterType<RecentLocations>().AsSelf().InstancePerHierarchy();
         builder.RegisterEnterCommand<GoBackCommand>();
         builder.FullRegister<CommandSelector, ICommandSelector>();
         builder.FullRegister<Panel, IPanel>();
