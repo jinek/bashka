@@ -72,12 +72,12 @@ public class FavoritesTests : BashkaAppTestBase
             "Added favorite is not shown once among roots");
         Assert.That(Directory.GetFiles(RootsCatalog.FavoritesDirectory), Has.Length.EqualTo(2));
 
-        // deleting from everything/favorites opened in the panel
+        // deleting from favorites opened in the panel
         await Dispatcher.UIThread.InvokeAsync(() =>
             Commander.LeftPanel!.SelectedRoot = LeftRoots().Single(entry => entry.Name == "everything"));
         await UITest.WaitText(@"║favorites ");
         await QuickSearchAndOpen("favorites");
-        await UITest.WaitBuffer(_ => Commander.LeftPanel!.CurrentCatalog?.CurrentPath == "everything/favorites",
+        await UITest.WaitBuffer(_ => Commander.LeftPanel!.CurrentCatalog?.CurrentPath == ICatalog.RootFavoritesPath,
             "Favorites are not opened in the panel");
         await QuickSearchAndSelect("*first");
         await UITest.KeyInput(Key.F8);

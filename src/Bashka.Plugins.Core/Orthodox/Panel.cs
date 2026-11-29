@@ -12,6 +12,7 @@ using Bashka.Plugins.Core.Scoping;
 using DynamicData.Binding;
 using JetBrains.Annotations;
 using ReactiveUI.Avalonia;
+using static Bashka.Plugins.Core.Abstract.Surrounding.RootsCatalog;
 
 namespace Bashka.Plugins.Core.Orthodox;
 
@@ -19,6 +20,7 @@ public class Panel : BaseObject, IPanel
 {
     private readonly Stack<(ICatalog, int)> _catalogStack = new();
     private readonly IIndex<string, ICatalog> _catalogsFactory;
+    private readonly RecentLocations _recentLocations;
     private readonly ICommandSelector _commandSelector;
     private readonly bool _isLeft = OrthodoxCommander.CreatingLeftPanel.CurrentValue;
     private readonly OrthodoxCommanderSettings _settings;
@@ -31,7 +33,7 @@ public class Panel : BaseObject, IPanel
         IShellConnection shellConnection,
         OrthodoxCommanderSettings settings,
         OrthodoxCommanderState state,
-        CatalogLocations catalogLocations)
+        RecentLocations recentLocations)
     {
         _settings = settings;
         _state = state;
@@ -39,6 +41,7 @@ public class Panel : BaseObject, IPanel
         RootsCatalog = catalogsFactory[ICatalog.RootCatalogKey];
         _commandSelector = commandSelector;
         _catalogsFactory = catalogsFactory;
+        _recentLocations = recentLocations;
 
         this.WhenPropertyChanged(panel => panel.IsRootsVisible)
             .Skip(1)
@@ -69,19 +72,10 @@ public class Panel : BaseObject, IPanel
 
         RootsCatalog.WhenPropertyChanged(catalog => catalog.Children)
             .Skip(1)
-            .Subscribe(_ =>
-            {
-                // the combo box restores its selection after the list is replaced, it is not a choice of the user
-                _isRootsUpdating = true;
-                try
-                {
-                    OnPropertyChanged(nameof(Roots));
-                }
-                finally
-                {
-                    _isRootsUpdating = false;
-                }
-            });
+            .Subscribe(_ => RaiseRootsChanged());
+
+        recentLocations.WhenPropertyChanged(locations => locations.Recent, false)
+            .Subscribe(_ => RaiseRootsChanged());
 
         this.WhenPropertyChanged(panel => panel.CurrentCatalog)
             .Where(value => value.Value != null)
@@ -98,7 +92,7 @@ public class Panel : BaseObject, IPanel
             .Where(catalog => catalog is { CurrentPath.Length: > 0 })
             .Subscribe(catalog =>
             {
-                catalogLocations.Update(catalog!, ShellConnection, catalog!.CurrentPath!);
+                recentLocations.Update(this, catalog!, catalog!.CurrentPath!);
                 if (catalog.TypeKey == _defaultCatalogTypeKey && IsOnDefaultConnection)
                     SavedLocation = catalog.CurrentPath;
             });
@@ -127,7 +121,29 @@ public class Panel : BaseObject, IPanel
     public IShellConnection ShellConnection { get; }
     public ICatalog RootsCatalog { get; }
 
-    public IEnumerable<Entry> Roots => RootsCatalog.Children;
+    public IEnumerable<Entry> Roots =>
+    [
+        .. Merge(_recentLocations.Recent
+            .Where(location => location.Panel != this &&
+                               location.Catalog.TypeKey == _defaultCatalogTypeKey &&
+                               location.Panel.ShellConnection.IsEquivalentTo(ShellConnection))
+            .Select(location => DirectoryEntry(location.Path, location.Path, location.Catalog))
+            .Concat(RootsCatalog.Children))
+    ];
+
+    private void RaiseRootsChanged()
+    {
+        // the combo box restores its selection after the list is replaced, it is not a choice of the user
+        _isRootsUpdating = true;
+        try
+        {
+            OnPropertyChanged(nameof(Roots));
+        }
+        finally
+        {
+            _isRootsUpdating = false;
+        }
+    }
 
     public void Push(ICatalog catalog)
     {
