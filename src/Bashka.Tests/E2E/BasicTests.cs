@@ -93,7 +93,7 @@ public class BasicTests : BashkaAppTestBase
         await UITest.WaitText(@"sample_copy +txt");
 
         // opening roots: the roots drop-down always contains the "everything" entry,
-        // catalogs without favorites are represented by their names, settings are not offered,
+        // catalogs without roots of their own are represented by their names, settings are not offered,
         // local system is connected already
         await ShowLeftRoots();
         string[] roots = [.. LeftPanel.Roots.Select(entry => entry.Name)];

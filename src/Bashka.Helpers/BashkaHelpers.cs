@@ -63,8 +63,8 @@ public static class BashkaHelpers
     ///     PathJoin("/home/", "me")                       // "/home/me"
     ///     PathJoin("/home", "", "me")                    // "/home/me"
     ///     PathJoin("/home/me", "/etc")                   // "/etc"
-    ///     PathJoin("everything", "favorites")            // "everything/favorites"
-    ///     PathJoin("", "favorites")                      // "favorites"
+    ///     PathJoin("everything", "user favorites")       // "everything/user favorites"
+    ///     PathJoin("", "roots")                          // "roots"
     ///     PathJoin(PathSegments("/home/me/docs")[..^1])  // "/home/me", the parent
     ///     </code>
     /// </example>
@@ -91,12 +91,12 @@ public static class BashkaHelpers
     /// </summary>
     /// <example>
     ///     <code>
-    ///     PathSegments("/home/me/docs")         // ["/", "home", "me", "docs"]
-    ///     PathSegments("/home//me/")            // ["/", "home", "me"]
-    ///     PathSegments("/")                     // ["/"]
-    ///     PathSegments(@"C:\Users\me")          // [@"C:\", "Users", "me"] on Windows
-    ///     PathSegments("everything/favorites")  // ["everything", "favorites"]
-    ///     PathSegments("")                      // []
+    ///     PathSegments("/home/me/docs")              // ["/", "home", "me", "docs"]
+    ///     PathSegments("/home//me/")                 // ["/", "home", "me"]
+    ///     PathSegments("/")                          // ["/"]
+    ///     PathSegments(@"C:\Users\me")               // [@"C:\", "Users", "me"] on Windows
+    ///     PathSegments("everything/user favorites")  // ["everything", "user favorites"]
+    ///     PathSegments("")                           // []
     ///     </code>
     /// </example>
     public static string[] PathSegments(string path)

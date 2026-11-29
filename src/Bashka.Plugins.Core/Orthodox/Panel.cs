@@ -216,7 +216,7 @@ public class Panel : BaseObject, IPanel
 
     private async void InitializeCatalogs()
     {
-        await Task.WhenAll(RootsCatalog.NavigateAsync(ICatalog.RootFavoritesPath), OpenDefaultCatalogAsync());
+        await Task.WhenAll(RootsCatalog.NavigateAsync(ICatalog.RootsPath), OpenDefaultCatalogAsync());
     }
 
     public async Task OpenDefaultCatalogAsync()

@@ -28,7 +28,7 @@ public abstract class BashkaAppTestBase() : ConsoloniaAppTestBase<App>(new Pixel
     protected static IPanel LeftPanel => MainWindow.Scope.Resolve<OrthodoxCommander>().LeftPanel!;
 
     /// <summary>
-    ///     Checks the model, as visible roots depend on favorites of the machine
+    ///     Checks the model, as visible roots depend on directories of the machine
     /// </summary>
     protected async Task ShowLeftRoots()
     {

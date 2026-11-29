@@ -41,15 +41,15 @@ public static class RegistrationHelper
     }
 
     /// <summary>
-    ///     Registers a catalog listed in roots, see <see cref="ICatalog.FavoritesCountMetadataKey" />
+    ///     Registers a catalog listed in roots, see <see cref="ICatalog.RootsCountMetadataKey" />
     /// </summary>
     public static IRegistrationBuilder<TCatalog, ConcreteReflectionActivatorData, SingleRegistrationStyle>
         RegisterCatalog<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TCatalog>(
-            this ContainerBuilder builder, string name, int favoritesCount = 0) where TCatalog : ICatalog
+            this ContainerBuilder builder, string name, int rootsCount = 0) where TCatalog : ICatalog
     {
         return builder.FullRegister<TCatalog, ICatalog>()
             .WithMetadata(ICatalog.NameMetadataKey, name)
-            .WithMetadata(ICatalog.FavoritesCountMetadataKey, favoritesCount);
+            .WithMetadata(ICatalog.RootsCountMetadataKey, rootsCount);
     }
 
     /// <summary>
