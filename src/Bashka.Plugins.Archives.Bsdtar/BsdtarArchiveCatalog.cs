@@ -113,42 +113,10 @@ public class BsdtarArchiveCatalog : ShellCatalog, IReadStreamCatalog
 
     protected override Task<IEnumerable<Entry>> GetChildrenInternal()
     {
-        //todo: low: this duplictaes ArchiveCatalogBase
-        CatalogPath currentPath = CurrentPath!;
-        int depth = currentPath.Segments.Length;
-
-        var directories = new Dictionary<string, FileEntry>();
-        var files = new List<FileEntry>();
-
-        IReadOnlyList<FileEntry> allEntries =
-        [
-            .. ShellSession.PrepareQuery(new BsdtarListShellMultiScript(ArchiveEntry.FullPath)).Select(CreateEntry)
-        ];
-
-        foreach (FileEntry archiveEntry in allEntries)
-        {
-            //the directory itself is skipped too
-            if (!archiveEntry.FullPath.StartsWith(currentPath) || archiveEntry.FullPath.Segments.Length == depth)
-                continue;
-
-            string name = archiveEntry.FullPath.Segments[depth];
-            if (archiveEntry.FullPath.Segments.Length == depth + 1)
-            {
-                if (archiveEntry.IsDirectory)
-                    directories.TryAdd(name, archiveEntry);
-                else
-                    files.Add(archiveEntry);
-                continue;
-            }
-
-            //a directory can be listed by an own entry and by entries inside of it, so it's deduplicated
-            if (!directories.ContainsKey(name))
-                directories.Add(name, CreateDirectoryEntry(currentPath / name, archiveEntry.TimeStamp));
-        }
-
-        return Task.FromResult<IEnumerable<Entry>>([
-            .. directories.Values,
-            .. files
-        ]);
+        IEnumerable<FileEntry> allEntries = ShellSession
+            .PrepareQuery(new BsdtarListShellMultiScript(ArchiveEntry.FullPath))
+            .Select(CreateEntry);
+        return Task.FromResult<IEnumerable<Entry>>(
+            ArchiveCatalogBase.ListDirectory(allEntries, CurrentPath!, CreateDirectoryEntry));
     }
 }

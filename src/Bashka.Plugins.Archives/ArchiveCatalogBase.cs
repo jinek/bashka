@@ -90,37 +90,40 @@ public abstract class ArchiveCatalogBase : PathCatalog, IArchiveCatalog, IDispos
     protected override Task<IEnumerable<Entry>> GetChildrenInternal()
     {
         ArchiveStream ??= PrepareStream(_stream);
+        return Task.FromResult<IEnumerable<Entry>>(ListDirectory(Entries, CurrentPath!,
+            (path, timeStamp) => CreateEntry(path, 0, timeStamp, true)));
+    }
 
-        CatalogPath currentPath = CurrentPath!;
-        int depth = currentPath.Segments.Length;
-
+    /// <summary>
+    ///     Children of <paramref name="directory" /> among all entries of an archive, directories go first.
+    ///     A directory without an own entry is created by <paramref name="createDirectoryEntry" /> from the entries inside
+    ///     of it
+    /// </summary>
+    public static IReadOnlyList<FileEntry> ListDirectory(IEnumerable<FileEntry> allEntries, CatalogPath directory,
+        Func<CatalogPath, DateTime, FileEntry> createDirectoryEntry)
+    {
+        int depth = directory.Segments.Length;
         var directories = new Dictionary<string, FileEntry>();
         var files = new List<FileEntry>();
 
-        foreach (FileEntry archiveEntry in Entries)
+        foreach (FileEntry entry in allEntries)
         {
             //the directory itself is skipped too
-            if (!archiveEntry.FullPath.StartsWith(currentPath) || archiveEntry.FullPath.Segments.Length == depth)
+            if (!entry.FullPath.StartsWith(directory) || entry.FullPath.Segments.Length == depth)
                 continue;
 
-            string name = archiveEntry.FullPath.Segments[depth];
-            if (archiveEntry.FullPath.Segments.Length == depth + 1)
+            string name = entry.FullPath.Segments[depth];
+            if (entry.FullPath.Segments.Length > depth + 1)
             {
-                if (archiveEntry.IsDirectory)
-                    directories.TryAdd(name, archiveEntry);
-                else
-                    files.Add(archiveEntry);
-                continue;
+                if (!directories.ContainsKey(name))
+                    directories.Add(name, createDirectoryEntry(directory / name, entry.TimeStamp));
             }
-
-            //a directory can be listed by an own entry and by entries inside of it, so it's deduplicated
-            if (!directories.ContainsKey(name))
-                directories.Add(name, CreateEntry(currentPath / name, 0, archiveEntry.TimeStamp, true));
+            else if (entry.IsDirectory)
+                directories.TryAdd(name, entry);
+            else
+                files.Add(entry);
         }
 
-        return Task.FromResult<IEnumerable<Entry>>([
-            .. directories.Values,
-            .. files
-        ]);
+        return [.. directories.Values, .. files];
     }
 }
