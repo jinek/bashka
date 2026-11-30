@@ -31,7 +31,7 @@ public abstract class PathCatalog : BaseObject, ICatalog
 
     public virtual PathStyle PathStyle => PathStyle.Posix;
 
-    [DependsOn(nameof(CurrentPath))] public abstract string Title { get; }
+    [DependsOn(nameof(CurrentPath))] public virtual string Title => CurrentPath?.ToString() ?? string.Empty;
 
     public IEnumerable<Entry> Children => _children ?? [];
 
