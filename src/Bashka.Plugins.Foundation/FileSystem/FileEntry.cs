@@ -1,10 +1,11 @@
+using Bashka.Helpers;
 using Bashka.Plugins.Core.Abstract.Data;
 
 namespace Bashka.Plugins.Foundation.FileSystem;
 
 public class FileEntry : Entry
 {
-    public required string FullPath { get; init; }
+    public required CatalogPath FullPath { get; init; }
 
     public override string Extension
     {

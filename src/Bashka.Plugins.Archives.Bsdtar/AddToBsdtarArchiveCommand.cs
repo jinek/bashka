@@ -1,4 +1,6 @@
+using Bashka.Helpers;
 using Bashka.Plugins.Archives.Bsdtar.Scripts;
+using Bashka.Plugins.Core.Abstract;
 using Bashka.Plugins.Core.Abstract.Data;
 using Bashka.Plugins.Core.Abstract.Surrounding;
 using Bashka.Plugins.Core.Dialog.Abstract;
@@ -50,9 +52,9 @@ public class AddToBsdtarArchiveCommand() : CatalogCommand<ShellCatalog, FileEntr
         foreach (FileEntry entry in entries)
             entry.IsMarked = false;
 
-        await catalog.NavigateAsync(string.Empty);
+        await catalog.ReloadAsync();
 
-        Entry? newEntry = catalog.Children.SingleOrDefault(child => child.Path == archiveName);
+        Entry? newEntry = catalog.Children.SingleOrDefault(child => child.Path == (CatalogPath)archiveName);
         if (newEntry != null)
             innerContext.Panel!.SelectedEntry = newEntry;
     }

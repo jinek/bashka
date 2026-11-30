@@ -1,5 +1,6 @@
 using Autofac;
 using Avalonia;
+using Bashka.Helpers;
 using Bashka.Launcher;
 using Bashka.Plugins.Core.Configuration;
 using Bashka.Plugins.Core.Orthodox;
@@ -39,8 +40,8 @@ public class StartupLocationTests : BashkaAppTestBase
     public async Task StartupLocationWinsOverSavedOne()
     {
         await UITest.WaitNoText("Processing");
-        await UITest.WaitBuffer(_ => Commander.LeftPanel?.CurrentCatalog?.CurrentPath == Home &&
-                                     Commander.RightPanel?.CurrentCatalog?.CurrentPath == Sandbox,
+        await UITest.WaitBuffer(_ => Commander.LeftPanel?.CurrentCatalog?.CurrentPath == (CatalogPath)Home &&
+                                     Commander.RightPanel?.CurrentCatalog?.CurrentPath == (CatalogPath)Sandbox,
             "Left panel is not at the startup location or right panel is not at the saved one");
     }
 }
@@ -85,8 +86,8 @@ public class StartupFromTerminalTests : BashkaAppTestBase
     public async Task DirectoryOfTerminalWinsOverStartupAndSavedLocations()
     {
         await UITest.WaitNoText("Processing");
-        await UITest.WaitBuffer(_ => Commander.LeftPanel?.CurrentCatalog?.CurrentPath == Sandbox &&
-                                     Commander.RightPanel?.CurrentCatalog?.CurrentPath == Sandbox,
+        await UITest.WaitBuffer(_ => Commander.LeftPanel?.CurrentCatalog?.CurrentPath == (CatalogPath)Sandbox &&
+                                     Commander.RightPanel?.CurrentCatalog?.CurrentPath == (CatalogPath)Sandbox,
             "Panels are not opened in the directory Bashka was started in");
     }
 }

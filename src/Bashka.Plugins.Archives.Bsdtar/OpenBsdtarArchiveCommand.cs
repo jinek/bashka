@@ -18,7 +18,7 @@ public class OpenBsdtarArchiveCommand()
 
         BsdtarArchiveCatalog archiveCatalog = CatalogFactory(context.SingleEntry);
 
-        await archiveCatalog.NavigateAsync(string.Empty);
+        await archiveCatalog.ReloadAsync();
         panel.Push(archiveCatalog);
         panel.IsFocused = true;
         panel.SelectedIndex = 0;

@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using Bashka.Helpers;
 using Bashka.Plugins.Core.Abstract.Data;
 using Bashka.Plugins.Core.Abstract.Surrounding;
 using Bashka.Plugins.Foundation.FileSystem;
@@ -22,18 +23,18 @@ public class ZipArchiveCatalog : ArchiveCatalogBase
         _zipArchive ??= new ZipArchive(ArchiveStream!, ZipArchiveMode.Read, false);
         return _zipArchive.Entries
             .Select(zipEntry => CreateEntry(
-                zipEntry.FullName,
+                EntryPath(zipEntry.FullName),
                 zipEntry.Length,
                 zipEntry.LastWriteTime.DateTime,
                 zipEntry.Name == string.Empty))
             .ToArray();
     }
 
-    public override Stream ReadStream(string fullPath)
+    public override Stream ReadStream(CatalogPath fullPath)
     {
         ZipArchiveEntry zipArchiveEntry = _zipArchive!.Entries
                                               .FirstOrDefault(archiveEntry =>
-                                                  ArchivePath.Normalize(archiveEntry.FullName) == fullPath)
+                                                  EntryPath(archiveEntry.FullName) == fullPath)
                                           ?? throw new UserErrorException($"'{fullPath}' is not found in the archive");
         return zipArchiveEntry.Open();
     }

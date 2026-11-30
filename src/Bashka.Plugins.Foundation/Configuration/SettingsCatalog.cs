@@ -1,3 +1,4 @@
+using Bashka.Helpers;
 using Bashka.Plugins.Core.Abstract;
 using Bashka.Plugins.Core.Abstract.Data;
 using Bashka.Plugins.Core.Configuration;
@@ -21,16 +22,18 @@ public class SettingsCatalog(ICommandSelector commandSelector, Settings settings
 
     public override bool CanNavigateBack => false;
 
-    public override Task<string> ResolveCurrentPathAsync()
+    private CatalogPath UserDirectoryPath => CatalogPath.FromLocal(Settings.UserDirectory, PathStyle);
+
+    public override Task<CatalogPath> ResolveCurrentPathAsync()
     {
-        return Task.FromResult(Settings.UserDirectory);
+        return Task.FromResult(UserDirectoryPath);
     }
 
-    public override Task NavigateAsync(string path)
+    public override Task NavigateAsync(CatalogPath path)
     {
-        if (path != string.Empty) throw new NotSupportedException();
+        if (!path.IsEmpty) throw new NotSupportedException();
         Directory.CreateDirectory(Settings.UserDirectory);
-        return base.NavigateAsync(Settings.UserDirectory);
+        return base.NavigateAsync(UserDirectoryPath);
     }
 
     public override Task NavigateBack()
@@ -55,7 +58,8 @@ public class SettingsCatalog(ICommandSelector commandSelector, Settings settings
                 {
                     new SettingsFileEntry(new FileEntry
                     {
-                        Path = state.Name, Name = state.Name, FullPath = state.FullName, Size = state.Length,
+                        Path = (CatalogPath)state.Name, Name = state.Name,
+                        FullPath = CatalogPath.FromLocal(state.FullName, PathStyle), Size = state.Length,
                         TimeStamp = state.LastWriteTime, ParentCatalog = this
                     }, "State", EntryCategory.Important)
                 }

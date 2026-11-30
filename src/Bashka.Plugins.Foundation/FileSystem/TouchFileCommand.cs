@@ -40,15 +40,15 @@ public class TouchFileCommand : TypeKeyedObject, IFunctionBarCommand<ShellCatalo
 
         await _workerTaskFactory.StartNewWorkerTask(async (_, _, _) =>
         {
-            string path = BashkaHelpers.PathJoin(context.Catalog!.CurrentPath!, fileName);
+            CatalogPath path = context.Catalog!.CurrentPath! / fileName;
             ((ShellCatalog)context.Catalog)
                 .ShellSession
                 .ExecuteNonQuery(new TouchFileMultiScript(path));
         });
 
-        await context.Catalog!.NavigateAsync(string.Empty);
+        await context.Catalog!.ReloadAsync();
 
-        Entry? newEntry = context.Catalog.Children.SingleOrDefault(entry => entry.Path == fileName);
+        Entry? newEntry = context.Catalog!.Children.SingleOrDefault(entry => entry.Path == (CatalogPath)fileName);
         if (newEntry == null) throw new UserErrorException("File was removed");
 
         ICommand editCommand = _commandFactory[ICommand.EditCommandKey];

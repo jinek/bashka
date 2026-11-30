@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Bashka.Helpers;
 using Bashka.Plugins.Core.Abstract.Data;
 using Bashka.Plugins.Core.Scoping;
 
@@ -23,7 +24,13 @@ public interface ICatalog : ITypeKeyedObject, INotifyPropertyChanged
     /// </summary>
     const string RootsCountMetadataKey = "CatalogRootsCount";
 
-    string? CurrentPath { get; }
+    CatalogPath? CurrentPath { get; }
+
+    /// <summary>
+    ///     How paths of this catalog are parsed from strings, like the saved locations
+    /// </summary>
+    PathStyle PathStyle => PathStyle.Posix;
+
     string Title { get; }
     IEnumerable<Entry> Children { get; }
     bool CanNavigateBack { get; }
@@ -34,15 +41,13 @@ public interface ICatalog : ITypeKeyedObject, INotifyPropertyChanged
     bool AllowsMultipleSelection => true;
 
     /// <summary>
-    ///     If
-    ///     <param name="path" />
-    ///     is empty, then just refreshes
+    ///     A relative <paramref name="path" /> is combined with <see cref="CurrentPath" />, an empty one just refreshes
     /// </summary>
-    Task NavigateAsync(string path);
+    Task NavigateAsync(CatalogPath path);
 
-    Task<string> ResolveCurrentPathAsync()
+    Task<CatalogPath> ResolveCurrentPathAsync()
     {
-        return Task.FromResult(string.Empty);
+        return Task.FromResult(CatalogPath.Empty);
     }
 
     Task NavigateBack();

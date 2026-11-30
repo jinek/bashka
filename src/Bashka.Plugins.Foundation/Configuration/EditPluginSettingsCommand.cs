@@ -1,4 +1,5 @@
 using Autofac.Features.Indexed;
+using Bashka.Helpers;
 using Bashka.Plugins.Core.Abstract;
 using Bashka.Plugins.Core.Abstract.Data;
 using Bashka.Plugins.Core.Abstract.Surrounding;
@@ -29,9 +30,9 @@ public class EditPluginSettingsCommand(IIndex<string, ICommand> commands)
                  """ + entry.File.Content);
             var copy = new FileEntry
             {
-                Path = entry.File.ResourceName,
+                Path = (CatalogPath)entry.File.ResourceName,
                 Name = entry.File.ResourceName,
-                FullPath = path,
+                FullPath = CatalogPath.FromLocal(path, entry.ParentCatalog.PathStyle),
                 ParentCatalog = entry.ParentCatalog
             };
             await commands[ICommand.EditCommandKey]

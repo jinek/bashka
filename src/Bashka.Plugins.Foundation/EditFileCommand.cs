@@ -21,7 +21,7 @@ public class EditFileCommand(TextEditorSettings settings)
                                 : $"Text editor '{settings.Editor}' was not found. Change Editor in [TextEditor] " +
                                   "section of a user settings file or set it to auto.");
         await ptyExecutorCatalog.ExecuteAsResidentAsync(
-            await ptyExecutorCatalog.ResolveCurrentPathAsync(),
-            editor, context.SingleEntry.FullPath, CancellationToken.None);
+            (await ptyExecutorCatalog.ResolveCurrentPathAsync()).ToString(),
+            editor, context.SingleEntry.FullPath.ToString(), CancellationToken.None);
     }
 }

@@ -21,7 +21,7 @@ public abstract class OpenArchiveCommandBase<TArchiveCatalogType>(string regexp)
             CatalogFactory(((IReadStreamCatalog)archiveEntry.ParentCatalog).ReadStream(archiveEntry.FullPath),
                 archiveEntry);
 
-        await archiveCatalog.NavigateAsync(string.Empty);
+        await archiveCatalog.ReloadAsync();
         panel.Push(archiveCatalog);
         panel.IsFocused = true;
         panel.SelectedIndex = 0;

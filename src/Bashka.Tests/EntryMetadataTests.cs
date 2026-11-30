@@ -1,4 +1,5 @@
 using BaGetter.Protocol.Models;
+using Bashka.Helpers;
 using Bashka.Plugins.Core.Abstract.Data;
 using Bashka.Plugins.Foundation.FileSystem;
 using Bashka.Plugins.Market;
@@ -17,7 +18,8 @@ public class EntryMetadataTests
     {
         var entry = new FileEntry
         {
-            Path = name, Name = name, FullPath = name, ParentCatalog = new PluginsCatalog(),
+            Path = (CatalogPath)name, Name = name, FullPath = (CatalogPath)name,
+            ParentCatalog = new PluginsCatalog(),
             IsDirectory = isDirectory
         };
         Assert.That(entry.DisplayName, Is.EqualTo(displayName));
@@ -28,8 +30,8 @@ public class EntryMetadataTests
         entry.Category = EntryCategory.Important;
         entry.MarkMoved();
         Assert.That(entry.Name, Is.EqualTo(name));
-        Assert.That(entry.Path, Is.EqualTo(name));
-        Assert.That(entry.FullPath, Is.EqualTo(name));
+        Assert.That(entry.Path, Is.EqualTo((CatalogPath)name));
+        Assert.That(entry.FullPath, Is.EqualTo((CatalogPath)name));
         Assert.That(entry.DisplayName, Is.EqualTo("[MOVED] " + displayName));
         Assert.That(entry.IsGone, Is.True);
         Assert.That(entry.Extension, Is.EqualTo(extension));
@@ -50,10 +52,11 @@ public class EntryMetadataTests
         Entry entry = plugin
             ? new PluginEntry
             {
-                Path = name, Name = name, FullPath = "plugins/" + name, ParentCatalog = catalog,
+                Path = (CatalogPath)name, Name = name, FullPath = (CatalogPath)"plugins" / name,
+                ParentCatalog = catalog,
                 Package = new SearchResult { PackageId = name, Version = "1.0.0" }
             }
-            : new Entry { Path = name, Name = name, ParentCatalog = catalog };
+            : new Entry { Path = (CatalogPath)name, Name = name, ParentCatalog = catalog };
         string extension = entry.Extension;
         var notifications = new HashSet<string?>();
         entry.PropertyChanged += (_, args) => notifications.Add(args.PropertyName);
@@ -61,7 +64,7 @@ public class EntryMetadataTests
         entry.MarkDeleted();
 
         Assert.That(entry.Name, Is.EqualTo(name));
-        Assert.That(entry.Path, Is.EqualTo(name));
+        Assert.That(entry.Path, Is.EqualTo((CatalogPath)name));
         Assert.That(entry.DisplayName, Is.EqualTo("[DELETED] " + name));
         Assert.That(entry.Extension, Is.EqualTo(extension));
         Assert.That(entry.IsGone, Is.True);

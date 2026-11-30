@@ -1,3 +1,4 @@
+using Bashka.Helpers;
 using Bashka.Plugins.Foundation.ShellInteraction;
 using Bashka.Plugins.Foundation.ShellInteraction.Scripting;
 
@@ -9,5 +10,5 @@ namespace Bashka.Plugins.Archives.Bsdtar.Scripts;
 ///     <paramref name="WorkingDirectory" />.
 /// </summary>
 [ShellScript(typeof(BashExecutor), """cd "{0}" && bsdtar -caf "{1}" -- {2}""")]
-public record BsdtarCreateShellMultiScript(string WorkingDirectory, string ArchivePath, string QuotedEntryNames)
+public record BsdtarCreateShellMultiScript(CatalogPath WorkingDirectory, string ArchivePath, string QuotedEntryNames)
     : AttributedShellMultiScript(WorkingDirectory, ArchivePath, QuotedEntryNames);

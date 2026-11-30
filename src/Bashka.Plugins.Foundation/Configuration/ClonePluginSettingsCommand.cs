@@ -1,3 +1,4 @@
+using Bashka.Helpers;
 using Bashka.Plugins.Core.Abstract;
 using Bashka.Plugins.Core.Abstract.Data;
 using Bashka.Plugins.Core.Abstract.Surrounding;
@@ -38,12 +39,13 @@ public class ClonePluginSettingsCommand(IDialogProvider dialogProvider, WorkerTa
 
 
         var catalog = (SettingsCatalog)entry.ParentCatalog;
-        await catalog.NavigateAsync(string.Empty);
+        await catalog.ReloadAsync();
 
         IPanel panel = context.CommandExecutionContext.Panel!;
         if (panel.CurrentCatalog != catalog)
             throw new InvalidProgramException("Must not happen");
         panel.IsFocused = true;
-        panel.SelectedEntry = catalog.Children.OfType<FileEntry>().SingleOrDefault(file => file.Path == fileName);
+        panel.SelectedEntry = catalog.Children.OfType<FileEntry>()
+            .SingleOrDefault(file => file.Path == (CatalogPath)fileName);
     }
 }

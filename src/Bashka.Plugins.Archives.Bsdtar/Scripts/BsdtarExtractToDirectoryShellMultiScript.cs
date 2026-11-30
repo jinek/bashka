@@ -1,3 +1,4 @@
+using Bashka.Helpers;
 using Bashka.Plugins.Foundation.ShellInteraction;
 using Bashka.Plugins.Foundation.ShellInteraction.Scripting;
 
@@ -10,7 +11,7 @@ namespace Bashka.Plugins.Archives.Bsdtar.Scripts;
 /// </summary>
 [ShellScript(typeof(BashExecutor), """mkdir -p "{1}" && bsdtar -xf "{0}" -C "{1}" {2}""")]
 public record BsdtarExtractToDirectoryShellMultiScript(
-    string ArchivePath,
-    string DestinationDirectory,
+    CatalogPath ArchivePath,
+    CatalogPath DestinationDirectory,
     string QuotedEntryPatterns)
     : AttributedShellMultiScript(ArchivePath, DestinationDirectory, QuotedEntryPatterns);

@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using Bashka.Helpers;
 using Bashka.Plugins.Core.Abstract;
 using Bashka.Plugins.Core.Abstract.Data;
 
@@ -9,7 +10,7 @@ public class NewConnectionEntry : Entry
     [SetsRequiredMembers]
     public NewConnectionEntry(ICatalog catalog)
     {
-        Path = "";
+        Path = CatalogPath.Empty;
         Name = "New Connection";
         Size = -1;
         TimeStamp = DateTime.Now;

@@ -13,12 +13,12 @@ public sealed class PluginsCatalog : PathCatalog, IReadStreamCatalog, IWriteStre
     private readonly NuGetClient _nuGetClient = new("https://api.nuget.org/v3/index.json");
     public override string Title => "Plugins";
 
-    public Stream ReadStream(string fullPath)
+    public Stream ReadStream(CatalogPath fullPath)
     {
         throw new NotImplementedException();
     }
 
-    public void WriteStream(string fullPath, Stream stream)
+    public void WriteStream(CatalogPath fullPath, Stream stream)
     {
         throw new NotImplementedException();
     }
@@ -89,9 +89,9 @@ public sealed class PluginsCatalog : PathCatalog, IReadStreamCatalog, IWriteStre
         {
             var entry = new PluginEntry
             {
-                Path = package.PackageId,
+                Path = (CatalogPath)package.PackageId,
                 Name = package.PackageId,
-                FullPath = BashkaHelpers.PathJoin(PluginEntry.RootPath, package.PackageId),
+                FullPath = (CatalogPath)PluginEntry.RootPath / package.PackageId,
                 ParentCatalog = this,
                 Package = package,
                 LocalOnly = localOnlyParameter

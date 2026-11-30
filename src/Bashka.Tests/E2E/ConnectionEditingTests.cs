@@ -1,6 +1,7 @@
 using Autofac;
 using Avalonia.Input;
 using Avalonia.Threading;
+using Bashka.Helpers;
 using Bashka.Launcher;
 using Bashka.Plugins.Core.Abstract;
 using Bashka.Plugins.Core.Abstract.Data;
@@ -43,18 +44,18 @@ public class ConnectionEditingTests : BashkaAppTestBase
                 Assert.That(catalog.ShellSession.ShellConnection, Is.TypeOf<LocalSystemShellConnection>());
                 Assert.That(scope.Resolve<FileSystemCatalog>().ShellSession.ShellConnection, Is.SameAs(remote));
                 Assert.That(scope.Resolve<ShellSession>().ShellConnection, Is.SameAs(remote));
-                execution = catalog.NavigateAsync(string.Empty);
+                execution = catalog.ReloadAsync();
             });
             await execution.WaitAsync(TimeSpan.FromSeconds(20));
-            Assert.That(catalog.CurrentPath, Is.EqualTo(ConnectionsCatalog.ConnectionsDirectory));
+            Assert.That(catalog.CurrentPath, Is.EqualTo((CatalogPath)ConnectionsCatalog.ConnectionsDirectory));
             Assert.That(catalog.ShellSession.ShellConnection, Is.TypeOf<LocalSystemShellConnection>());
             Assert.That(catalog.CanNavigateBack, Is.False);
             Assert.That(catalog.Children.OfType<NewConnectionEntry>().Count(), Is.EqualTo(1));
             Assert.That(catalog.Children.OfType<FileEntry>().Any(entry =>
-                entry.FullPath == ignoredPath || entry.FullPath == directoryPath), Is.False);
+                entry.FullPath == (CatalogPath)ignoredPath || entry.FullPath == (CatalogPath)directoryPath), Is.False);
 
             SwitchConnectionEntry entry = catalog.Children.OfType<SwitchConnectionEntry>()
-                .Single(connection => connection.FullPath == filePath);
+                .Single(connection => connection.FullPath == (CatalogPath)filePath);
             var context = new CommandExecutionContext([entry], catalog, null, null, null);
             var delete = scope.Resolve<DeleteDirOrFileCommand>();
             Assert.That(delete, Is.InstanceOf<IFunctionBarCommand<ConnectionsCatalog>>());
@@ -78,9 +79,10 @@ public class ConnectionEditingTests : BashkaAppTestBase
             Assert.That(File.Exists(otherPath), Is.True);
             Assert.That(File.Exists(ignoredPath), Is.True);
             Assert.That(Directory.Exists(directoryPath), Is.True);
-            await Dispatcher.UIThread.InvokeAsync(() => { execution = catalog.NavigateAsync(string.Empty); });
+            await Dispatcher.UIThread.InvokeAsync(() => { execution = catalog.ReloadAsync(); });
             await execution.WaitAsync(TimeSpan.FromSeconds(20));
-            Assert.That(catalog.Children.OfType<FileEntry>().Any(item => item.FullPath == filePath), Is.False);
+            Assert.That(catalog.Children.OfType<FileEntry>().Any(item => item.FullPath == (CatalogPath)filePath),
+                Is.False);
         }
         finally
         {
@@ -119,14 +121,14 @@ public class ConnectionEditingTests : BashkaAppTestBase
 
             Assert.That(editor.Entry, Is.TypeOf<SwitchConnectionEntry>());
             Assert.That(editor.Entry, Is.InstanceOf<FileEntry>());
-            Assert.That(editor.Entry!.FullPath, Is.EqualTo(filePath));
-            Assert.That(editor.Entry.Path, Is.EqualTo(title + ".ini"));
+            Assert.That(editor.Entry!.FullPath, Is.EqualTo((CatalogPath)filePath));
+            Assert.That(editor.Entry.Path, Is.EqualTo((CatalogPath)(title + ".ini")));
             Assert.That(editor.Entry.ParentCatalog, Is.SameAs(catalog));
             var editContext = new CommandExecutionContext([editor.Entry], catalog, null, null, null);
             Assert.That(new EditFileCommand(new TextEditorSettings()).CanExecute(editContext), Is.True);
             Assert.That(new SwitchConnectionCommand().CanExecute(editContext), Is.True);
             SwitchConnectionEntry refreshed = catalog.Children.OfType<SwitchConnectionEntry>()
-                .Single(entry => entry.FullPath == filePath);
+                .Single(entry => entry.FullPath == (CatalogPath)filePath);
             Assert.That(refreshed.Name, Is.EqualTo(title));
             Assert.That(refreshed.DisplayName, Is.EqualTo(title));
             Assert.That(refreshed.Extension, Is.EqualTo("example.test:2222"));
@@ -136,12 +138,12 @@ public class ConnectionEditingTests : BashkaAppTestBase
             }), Is.False);
 
             var local = scope.Resolve<LocalSystemConnectionCatalog>();
-            await local.NavigateAsync(string.Empty);
+            await local.ReloadAsync();
             Assert.That(local.Children, Is.Empty, "local system is connected already");
             using ILifetimeScope remoteScope = scope.BeginLifetimeScope(builder =>
                 builder.RegisterInstance(new UnavailableRemoteConnection()).As<IShellConnection>());
             local = remoteScope.Resolve<LocalSystemConnectionCatalog>();
-            await local.NavigateAsync(string.Empty);
+            await local.ReloadAsync();
             Entry localEntry = local.Children.Single();
             var localContext = new CommandExecutionContext([localEntry], local, null, null, null);
             Assert.That(new SwitchConnectionCommand().CanExecute(localContext), Is.True);
@@ -165,13 +167,13 @@ public class ConnectionEditingTests : BashkaAppTestBase
         public async Task ExecuteAsync(CommandExecutionContext context)
         {
             Entry = (FileEntry)context.Entries.Single();
-            await File.WriteAllTextAsync(Entry.FullPath, """
-                                                         [Connection]
-                                                         Host=example.test
-                                                         Port=2222
-                                                         Username=test
-                                                         Password=
-                                                         """);
+            await File.WriteAllTextAsync(Entry.FullPath.ToString(), """
+                                                                    [Connection]
+                                                                    Host=example.test
+                                                                    Port=2222
+                                                                    Username=test
+                                                                    Password=
+                                                                    """);
         }
     }
 

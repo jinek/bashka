@@ -1,3 +1,4 @@
+using Bashka.Helpers;
 using Bashka.Plugins.Core.Abstract.Data;
 using Bashka.Plugins.Core.Abstract.Surrounding;
 using Bashka.Plugins.Foundation.FileSystem;
@@ -32,16 +33,16 @@ public abstract class ArchiveCatalogBase : PathCatalog, IArchiveCatalog, IDispos
         }
     }
 
-    public abstract Stream ReadStream(string fullPath);
+    public abstract Stream ReadStream(CatalogPath fullPath);
 
-    public override string Title => string.IsNullOrEmpty(CurrentPath)
-        ? ArchiveEntry.Name
-        : $"{ShortArchiveName}{ArchivePath.Separator}{CurrentPath}";
+    public override string Title => CurrentPath is { IsEmpty: false }
+        ? $"{ShortArchiveName}/{CurrentPath}"
+        : ArchiveEntry.Name;
 
     /// <summary>
     ///     The root of the archive is an empty path, so the amount of path segments can not be used here
     /// </summary>
-    public override bool CanNavigateBack => !string.IsNullOrEmpty(CurrentPath);
+    public override bool CanNavigateBack => CurrentPath is { IsEmpty: false };
 
     public void Dispose()
     {
@@ -56,16 +57,23 @@ public abstract class ArchiveCatalogBase : PathCatalog, IArchiveCatalog, IDispos
 
     protected abstract IReadOnlyList<FileEntry> ReadAllEntries();
 
-    protected FileEntry CreateEntry(string fullPath, long size, DateTime timeStamp, bool isDirectory)
+    /// <summary>
+    ///     Paths inside of archives are relative and may be backslash separated or start with "./" like in tar
+    /// </summary>
+    protected static CatalogPath EntryPath(string archivedName)
     {
-        string normalizedPath = ArchivePath.Normalize(fullPath);
-        string name = Path.GetFileName(normalizedPath);
+        return CatalogPath.Parse(archivedName.Replace('\\', '/').TrimStart('/'), PathStyle.Posix);
+    }
+
+    protected FileEntry CreateEntry(CatalogPath fullPath, long size, DateTime timeStamp, bool isDirectory)
+    {
+        string name = fullPath.Name;
 
         return new FileEntry
         {
-            Path = name,
+            Path = (CatalogPath)name,
             Name = name,
-            FullPath = normalizedPath,
+            FullPath = fullPath,
             Size = size,
             TimeStamp = timeStamp,
             Category = name.StartsWith('.') ? EntryCategory.Hidden : EntryCategory.Default,
@@ -82,43 +90,44 @@ public abstract class ArchiveCatalogBase : PathCatalog, IArchiveCatalog, IDispos
     protected override Task<IEnumerable<Entry>> GetChildrenInternal()
     {
         ArchiveStream ??= PrepareStream(_stream);
+        return Task.FromResult<IEnumerable<Entry>>(ListDirectory(Entries, CurrentPath!,
+            (path, timeStamp) => CreateEntry(path, 0, timeStamp, true)));
+    }
 
-        string currentPath = CurrentPath!;
-        string prefix = currentPath == string.Empty ? string.Empty : currentPath + ArchivePath.Separator;
-
+    /// <summary>
+    ///     Children of <paramref name="directory" /> among all entries of an archive, directories go first.
+    ///     A directory without an own entry is created by <paramref name="createDirectoryEntry" /> from the entries inside
+    ///     of it
+    /// </summary>
+    public static IReadOnlyList<FileEntry> ListDirectory(IEnumerable<FileEntry> allEntries, CatalogPath directory,
+        Func<CatalogPath, DateTime, FileEntry> createDirectoryEntry)
+    {
+        int depth = directory.Segments.Length;
         var directories = new Dictionary<string, FileEntry>();
         var files = new List<FileEntry>();
 
-        foreach (FileEntry archiveEntry in Entries)
+        foreach (FileEntry entry in allEntries)
         {
-            if (!archiveEntry.FullPath.StartsWith(prefix, StringComparison.Ordinal))
+            //the directory itself is skipped too
+            if (!entry.FullPath.StartsWith(directory) || entry.FullPath.Segments.Length == depth)
                 continue;
 
-            string relativePath = archiveEntry.FullPath[prefix.Length..];
-
-            if (relativePath == string.Empty)
-                //this directory itself
-                continue;
-
-            int separatorIndex = relativePath.IndexOf(ArchivePath.Separator);
-            if (separatorIndex < 0)
+            string name = entry.FullPath.Segments[depth];
+            if (entry.FullPath.Segments.Length > depth + 1)
             {
-                if (archiveEntry.IsDirectory)
-                    directories.TryAdd(relativePath, archiveEntry);
-                else
-                    files.Add(archiveEntry);
-                continue;
+                if (!directories.ContainsKey(name))
+                    directories.Add(name, createDirectoryEntry(directory / name, entry.TimeStamp));
             }
-
-            //a directory can be listed by an own entry and by entries inside of it, so it's deduplicated
-            string name = relativePath[..separatorIndex];
-            if (!directories.ContainsKey(name))
-                directories.Add(name, CreateEntry(prefix + name, 0, archiveEntry.TimeStamp, true));
+            else if (entry.IsDirectory)
+            {
+                directories.TryAdd(name, entry);
+            }
+            else
+            {
+                files.Add(entry);
+            }
         }
 
-        return Task.FromResult<IEnumerable<Entry>>([
-            .. directories.Values,
-            .. files
-        ]);
+        return [.. directories.Values, .. files];
     }
 }

@@ -52,8 +52,8 @@ public class ExtractBsdtarEntriesCommand() : CatalogCommand<BsdtarArchiveCatalog
 
         //a directory entry matches only itself, so an extra glob brings its content too
         string patterns = BsdtarSupport.QuoteJoin(entries.SelectMany(entry => entry.IsDirectory
-            ? new[] { entry.FullPath, entry.FullPath + "/*" }
-            : [entry.FullPath]));
+            ? new[] { entry.FullPath.ToString(), $"{entry.FullPath}/*" }
+            : [entry.FullPath.ToString()]));
 
         await WorkerTaskFactory.StartNewWorkerTask(async (_, _, _) =>
         {
@@ -66,6 +66,6 @@ public class ExtractBsdtarEntriesCommand() : CatalogCommand<BsdtarArchiveCatalog
         foreach (FileEntry entry in entries)
             entry.IsMarked = false;
 
-        await destinationCatalog.NavigateAsync(string.Empty);
+        await destinationCatalog.ReloadAsync();
     }
 }

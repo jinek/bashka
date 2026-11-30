@@ -1,3 +1,4 @@
+using Bashka.Helpers;
 using Bashka.Plugins.Core.Scoping;
 using PropertyChanged;
 
@@ -7,7 +8,10 @@ public class Entry : BaseObject
 {
     private string? _goneMarker;
 
-    public required string Path { get; init; }
+    /// <summary>
+    ///     What <see cref="ICatalog.NavigateAsync" /> of <see cref="ParentCatalog" /> takes to open this entry
+    /// </summary>
+    public required CatalogPath Path { get; init; }
 
     [AlsoNotifyFor(nameof(Extension))] public required string Name { get; init; }
 

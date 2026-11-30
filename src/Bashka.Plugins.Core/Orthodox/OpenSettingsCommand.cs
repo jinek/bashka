@@ -1,4 +1,5 @@
 using Autofac.Features.Indexed;
+using Bashka.Helpers;
 using Bashka.Plugins.Core.Abstract;
 using Bashka.Plugins.Core.Abstract.Data;
 
@@ -19,7 +20,7 @@ public class OpenSettingsCommand(IIndex<string, ICatalog> catalogsFactory) : ICo
         IPanel panel = context.Panel!;
         return panel.EnterAsync(new Entry
         {
-            Path = string.Empty,
+            Path = CatalogPath.Empty,
             Name = "Settings",
             IsDirectory = true,
             ParentCatalog = catalogsFactory[ICatalog.SettingsCatalogKey]

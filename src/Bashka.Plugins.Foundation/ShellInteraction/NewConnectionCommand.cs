@@ -1,4 +1,5 @@
 using Autofac.Features.Indexed;
+using Bashka.Helpers;
 using Bashka.Plugins.Core.Abstract;
 using Bashka.Plugins.Core.Abstract.Data;
 using Bashka.Plugins.Core.Dialog.Abstract;
@@ -29,11 +30,11 @@ public class NewConnectionCommand(IDialogProvider dialogProvider, IIndex<string,
 
         SshConnectionSettings.CreateDefault(filePath);
 
-        await catalog.NavigateAsync(string.Empty);
+        await catalog.ReloadAsync();
         SwitchConnectionEntry entry = catalog.Children.OfType<SwitchConnectionEntry>()
-            .Single(connection => connection.Path == fileName);
+            .Single(connection => connection.Path == (CatalogPath)fileName);
         await editCommand.ExecuteAsync(context with { Entries = [entry] });
 
-        await catalog.NavigateAsync(string.Empty);
+        await catalog.ReloadAsync();
     }
 }
