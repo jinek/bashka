@@ -1,8 +1,8 @@
-using Bashka.Helpers;
 using Autofac;
 using Avalonia.Input;
 using Avalonia.Threading;
 using BaGetter.Protocol.Models;
+using Bashka.Helpers;
 using Bashka.Launcher;
 using Bashka.Plugins.Core.Abstract.Data;
 using Bashka.Plugins.Core.Worker.Schedulers;

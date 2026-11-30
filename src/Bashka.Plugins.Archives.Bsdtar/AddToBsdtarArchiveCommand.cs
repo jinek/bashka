@@ -51,7 +51,7 @@ public class AddToBsdtarArchiveCommand() : CatalogCommand<ShellCatalog, FileEntr
 
         foreach (FileEntry entry in entries)
             entry.IsMarked = false;
-        
+
         await catalog.ReloadAsync();
 
         Entry? newEntry = catalog.Children.SingleOrDefault(child => child.Path == (CatalogPath)archiveName);

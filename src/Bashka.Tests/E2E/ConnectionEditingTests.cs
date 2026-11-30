@@ -1,7 +1,7 @@
-using Bashka.Helpers;
 using Autofac;
 using Avalonia.Input;
 using Avalonia.Threading;
+using Bashka.Helpers;
 using Bashka.Launcher;
 using Bashka.Plugins.Core.Abstract;
 using Bashka.Plugins.Core.Abstract.Data;
@@ -81,7 +81,8 @@ public class ConnectionEditingTests : BashkaAppTestBase
             Assert.That(Directory.Exists(directoryPath), Is.True);
             await Dispatcher.UIThread.InvokeAsync(() => { execution = catalog.ReloadAsync(); });
             await execution.WaitAsync(TimeSpan.FromSeconds(20));
-            Assert.That(catalog.Children.OfType<FileEntry>().Any(item => item.FullPath == (CatalogPath)filePath), Is.False);
+            Assert.That(catalog.Children.OfType<FileEntry>().Any(item => item.FullPath == (CatalogPath)filePath),
+                Is.False);
         }
         finally
         {
@@ -167,12 +168,12 @@ public class ConnectionEditingTests : BashkaAppTestBase
         {
             Entry = (FileEntry)context.Entries.Single();
             await File.WriteAllTextAsync(Entry.FullPath.ToString(), """
-                                                         [Connection]
-                                                         Host=example.test
-                                                         Port=2222
-                                                         Username=test
-                                                         Password=
-                                                         """);
+                                                                    [Connection]
+                                                                    Host=example.test
+                                                                    Port=2222
+                                                                    Username=test
+                                                                    Password=
+                                                                    """);
         }
     }
 

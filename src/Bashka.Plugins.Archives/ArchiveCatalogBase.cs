@@ -119,9 +119,13 @@ public abstract class ArchiveCatalogBase : PathCatalog, IArchiveCatalog, IDispos
                     directories.Add(name, createDirectoryEntry(directory / name, entry.TimeStamp));
             }
             else if (entry.IsDirectory)
+            {
                 directories.TryAdd(name, entry);
+            }
             else
+            {
                 files.Add(entry);
+            }
         }
 
         return [.. directories.Values, .. files];

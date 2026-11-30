@@ -45,6 +45,7 @@ public class ClonePluginSettingsCommand(IDialogProvider dialogProvider, WorkerTa
         if (panel.CurrentCatalog != catalog)
             throw new InvalidProgramException("Must not happen");
         panel.IsFocused = true;
-        panel.SelectedEntry = catalog.Children.OfType<FileEntry>().SingleOrDefault(file => file.Path == (CatalogPath)fileName);
+        panel.SelectedEntry = catalog.Children.OfType<FileEntry>()
+            .SingleOrDefault(file => file.Path == (CatalogPath)fileName);
     }
 }

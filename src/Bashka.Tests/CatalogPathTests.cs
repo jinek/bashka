@@ -34,9 +34,12 @@ public class CatalogPathTests
     {
         Assert.That(CatalogPath.Parse(@"C:\Users\Me", PathStyle.Windows),
             Is.EqualTo(CatalogPath.Parse("c:/users/me/", PathStyle.Windows)));
-        Assert.That(CatalogPath.Parse("/Home", PathStyle.Posix), Is.Not.EqualTo(CatalogPath.Parse("/home", PathStyle.Posix)));
-        Assert.That(CatalogPath.Parse("/home", PathStyle.Posix), Is.Not.EqualTo(CatalogPath.Parse("/home", PathStyle.Windows)));
-        Assert.That(new HashSet<CatalogPath> { (CatalogPath)"/home/me/", (CatalogPath)"/home//me" }, Has.Count.EqualTo(1));
+        Assert.That(CatalogPath.Parse("/Home", PathStyle.Posix),
+            Is.Not.EqualTo(CatalogPath.Parse("/home", PathStyle.Posix)));
+        Assert.That(CatalogPath.Parse("/home", PathStyle.Posix),
+            Is.Not.EqualTo(CatalogPath.Parse("/home", PathStyle.Windows)));
+        Assert.That(new HashSet<CatalogPath> { (CatalogPath)"/home/me/", (CatalogPath)"/home//me" },
+            Has.Count.EqualTo(1));
         Assert.That((string)(CatalogPath)"/tmp/", Is.EqualTo("/tmp"));
     }
 

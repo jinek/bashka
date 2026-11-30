@@ -1,6 +1,6 @@
-using Bashka.Helpers;
 using Autofac;
 using Avalonia;
+using Bashka.Helpers;
 using Bashka.Launcher;
 using Bashka.Plugins.Core.Configuration;
 using Bashka.Plugins.Core.Orthodox;

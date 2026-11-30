@@ -1,10 +1,10 @@
-using Bashka.Helpers;
 using System.Text.RegularExpressions;
 using Autofac;
 using Avalonia;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Bashka.Helpers;
 using Bashka.Launcher;
 using Bashka.Plugins.Core.Abstract;
 using Bashka.Plugins.Core.Configuration;
@@ -120,7 +120,8 @@ public class BasicTests : BashkaAppTestBase
             "Left panel is not opened at the saved location");
         await UITest.WaitText(SampleFileDisplay);
         Assert.That(Commander.RightPanel!.CurrentCatalog?.CurrentPath,
-            Is.EqualTo((CatalogPath)TestContext.CurrentContext.TestDirectory), "location of the other panel is kept apart");
+            Is.EqualTo((CatalogPath)TestContext.CurrentContext.TestDirectory),
+            "location of the other panel is kept apart");
     }
 
     [Test]

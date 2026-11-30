@@ -1,5 +1,5 @@
-using Bashka.Plugins.Core.Abstract;
 using Bashka.Helpers;
+using Bashka.Plugins.Core.Abstract;
 using Bashka.Plugins.Core.Abstract.Data;
 using Bashka.Plugins.Core.Abstract.Surrounding;
 using Bashka.Plugins.Core.Dialog.Abstract;
@@ -45,7 +45,8 @@ public class CopyStreamCommand : CatalogCommand<IReadStreamCatalog, FileEntry>
 
         await innerContext.AnotherCatalog!.ReloadAsync();
 
-        Entry? newEntry = innerContext.AnotherCatalog!.Children.SingleOrDefault(entry2 => entry2.Path == (CatalogPath)fileName);
+        Entry? newEntry =
+            innerContext.AnotherCatalog!.Children.SingleOrDefault(entry2 => entry2.Path == (CatalogPath)fileName);
         if (newEntry == null) throw new UserErrorException("File was removed");
 
         innerContext.AnotherPanel!.SelectedEntry = newEntry;

@@ -106,7 +106,8 @@ public abstract class CopyOrMoveCommandBase : CatalogCommand<ShellCatalog, FileE
         if (singleFileName == null)
             return;
 
-        Entry? newEntry = destinationCatalog.Children.SingleOrDefault(child => child.Path == (CatalogPath)singleFileName);
+        Entry? newEntry =
+            destinationCatalog.Children.SingleOrDefault(child => child.Path == (CatalogPath)singleFileName);
         if (newEntry == null) throw new UserErrorException("File was removed after this command");
 
         destinationPanel.SelectedEntry = newEntry;

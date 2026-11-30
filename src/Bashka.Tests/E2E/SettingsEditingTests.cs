@@ -1,7 +1,7 @@
-using Bashka.Helpers;
 using Autofac;
 using Avalonia.Input;
 using Avalonia.Threading;
+using Bashka.Helpers;
 using Bashka.Launcher;
 using Bashka.Plugins.Core.Abstract;
 using Bashka.Plugins.Core.Abstract.Data;
