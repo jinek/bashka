@@ -5,7 +5,12 @@ by [Far Manager](https://www.farmanager.com/). Built with [Consolonia](https://g
 and [Avalonia](https://avaloniaui.net/), it brings an extensible, keyboard-driven interface to your terminal on Linux,
 macOS, and Windows.
 
-<img width="1499" height="821" alt="Bashka dual-panel file manager in a terminal" src="https://github.com/user-attachments/assets/0e662ab1-4f5a-4114-ba80-bcae4b9c780b" />
+<img width="2732" height="1732" alt="image" src="https://github.com/user-attachments/assets/3f79eae8-b706-4b86-a27e-2d17998d538c" />
+
+<img width="2732" height="1682" alt="image" src="https://github.com/user-attachments/assets/dea85eba-ae30-4f23-8043-2de19489fdcc" />
+
+<img width="2732" height="1732" alt="image" src="https://github.com/user-attachments/assets/9f603a55-823c-48ae-a2d4-89502076fbdb" />
+
 
 ## Features
 
