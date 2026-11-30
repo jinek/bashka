@@ -28,7 +28,7 @@ public partial class RootsCatalog(
     private readonly UITaskFactory _iuiTaskFactory = (UITaskFactory)iuiTaskFactory;
     private (ICatalog Catalog, string Name, int RootsCount)[]? _catalogs;
 
-    public override string Title => "Roots";
+    //public override string Title => "Roots";
 
     protected override async Task<IEnumerable<Entry>> GetChildrenInternal()
     {
