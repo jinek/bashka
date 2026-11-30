@@ -66,6 +66,6 @@ public class ExtractBsdtarEntriesCommand() : CatalogCommand<BsdtarArchiveCatalog
         foreach (FileEntry entry in entries)
             entry.IsMarked = false;
 
-        await destinationCatalog.NavigateAsync(string.Empty);
+        await destinationCatalog.ReloadAsync();
     }
 }

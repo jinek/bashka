@@ -26,8 +26,8 @@ public sealed class DeleteFavoriteCommand(IDialogProvider dialogProvider, Worker
             }, $"Removing {what} from favorites");
 
         CommandExecutionContext executionContext = context.CommandExecutionContext;
-        await Task.WhenAll(executionContext.Catalog!.NavigateAsync(string.Empty),
-            executionContext.Panel!.RootsCatalog.NavigateAsync(string.Empty),
-            executionContext.AnotherPanel!.RootsCatalog.NavigateAsync(string.Empty));
+        await Task.WhenAll(executionContext.Catalog!.ReloadAsync(),
+            executionContext.Panel!.RootsCatalog.ReloadAsync(),
+            executionContext.AnotherPanel!.RootsCatalog.ReloadAsync());
     }
 }

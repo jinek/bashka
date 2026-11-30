@@ -43,7 +43,7 @@ public class ConnectionEditingTests : BashkaAppTestBase
                 Assert.That(catalog.ShellSession.ShellConnection, Is.TypeOf<LocalSystemShellConnection>());
                 Assert.That(scope.Resolve<FileSystemCatalog>().ShellSession.ShellConnection, Is.SameAs(remote));
                 Assert.That(scope.Resolve<ShellSession>().ShellConnection, Is.SameAs(remote));
-                execution = catalog.NavigateAsync(string.Empty);
+                execution = catalog.ReloadAsync();
             });
             await execution.WaitAsync(TimeSpan.FromSeconds(20));
             Assert.That(catalog.CurrentPath, Is.EqualTo(ConnectionsCatalog.ConnectionsDirectory));
@@ -78,7 +78,7 @@ public class ConnectionEditingTests : BashkaAppTestBase
             Assert.That(File.Exists(otherPath), Is.True);
             Assert.That(File.Exists(ignoredPath), Is.True);
             Assert.That(Directory.Exists(directoryPath), Is.True);
-            await Dispatcher.UIThread.InvokeAsync(() => { execution = catalog.NavigateAsync(string.Empty); });
+            await Dispatcher.UIThread.InvokeAsync(() => { execution = catalog.ReloadAsync(); });
             await execution.WaitAsync(TimeSpan.FromSeconds(20));
             Assert.That(catalog.Children.OfType<FileEntry>().Any(item => item.FullPath == filePath), Is.False);
         }
@@ -136,12 +136,12 @@ public class ConnectionEditingTests : BashkaAppTestBase
             }), Is.False);
 
             var local = scope.Resolve<LocalSystemConnectionCatalog>();
-            await local.NavigateAsync(string.Empty);
+            await local.ReloadAsync();
             Assert.That(local.Children, Is.Empty, "local system is connected already");
             using ILifetimeScope remoteScope = scope.BeginLifetimeScope(builder =>
                 builder.RegisterInstance(new UnavailableRemoteConnection()).As<IShellConnection>());
             local = remoteScope.Resolve<LocalSystemConnectionCatalog>();
-            await local.NavigateAsync(string.Empty);
+            await local.ReloadAsync();
             Entry localEntry = local.Children.Single();
             var localContext = new CommandExecutionContext([localEntry], local, null, null, null);
             Assert.That(new SwitchConnectionCommand().CanExecute(localContext), Is.True);

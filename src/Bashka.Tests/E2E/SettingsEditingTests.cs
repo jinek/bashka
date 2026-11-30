@@ -33,7 +33,7 @@ public class SettingsEditingTests : BashkaAppTestBase
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
                 catalog = scope.Resolve<SettingsCatalog>();
-                execution = catalog.NavigateAsync(string.Empty);
+                execution = catalog.ReloadAsync();
             });
             await execution.WaitAsync(TimeSpan.FromSeconds(20));
 

@@ -103,7 +103,7 @@ public abstract class CopyOrMoveCommandBase : CatalogCommand<ShellCatalog, FileE
             entry.IsMarked = false;
         }
 
-        await destinationCatalog.NavigateAsync(string.Empty);
+        await destinationCatalog.ReloadAsync();
 
         if (singleFileName == null)
             return;

@@ -53,7 +53,7 @@ public partial class RootsCatalog(
             {
                 //todo: can be merged into one task
                 return _catalogs.Where(catalog => catalog.RootsCount > 0)
-                    .Select(catalog => catalog.Catalog.NavigateAsync(string.Empty))
+                    .Select(catalog => catalog.Catalog.ReloadAsync())
                     .ToArray();
             });
 

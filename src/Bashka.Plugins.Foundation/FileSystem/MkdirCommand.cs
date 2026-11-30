@@ -1,3 +1,4 @@
+using Bashka.Plugins.Core.Abstract;
 using Bashka.Helpers;
 using Bashka.Plugins.Core.Abstract.Data;
 using Bashka.Plugins.Core.Abstract.Surrounding;
@@ -41,9 +42,9 @@ public class MkdirCommand : TypeKeyedObject, IFunctionBarCommand<ShellCatalog>
                 .ExecuteNonQuery(new MkdirMultiScript(path));
         });
 
-        await context.Catalog!.NavigateAsync(string.Empty);
+        await context.Catalog!.ReloadAsync();
 
-        Entry? newEntry = context.Catalog.Children.SingleOrDefault(entry => entry.Path == fileName);
+        Entry? newEntry = context.Catalog!.Children.SingleOrDefault(entry => entry.Path == fileName);
         if (newEntry == null) throw new UserErrorException("Directory was removed");
 
         // now selecting new entry

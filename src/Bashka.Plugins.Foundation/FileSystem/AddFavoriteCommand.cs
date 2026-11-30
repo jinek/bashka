@@ -1,3 +1,4 @@
+using Bashka.Plugins.Core.Abstract;
 using Bashka.Helpers;
 using Bashka.Plugins.Core.Abstract.Data;
 using Bashka.Plugins.Core.Abstract.Surrounding;
@@ -47,7 +48,7 @@ public class AddFavoriteCommand(WorkerTaskFactory workerTaskFactory)
                                                     """, cancellationToken);
             }, $"Adding {path} to favorites");
 
-        await Task.WhenAll(context.Panel.RootsCatalog.NavigateAsync(string.Empty),
-            context.AnotherPanel!.RootsCatalog.NavigateAsync(string.Empty));
+        await Task.WhenAll(context.Panel.RootsCatalog.ReloadAsync(),
+            context.AnotherPanel!.RootsCatalog.ReloadAsync());
     }
 }

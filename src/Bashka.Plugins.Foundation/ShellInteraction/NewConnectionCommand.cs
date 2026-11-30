@@ -29,11 +29,11 @@ public class NewConnectionCommand(IDialogProvider dialogProvider, IIndex<string,
 
         SshConnectionSettings.CreateDefault(filePath);
 
-        await catalog.NavigateAsync(string.Empty);
+        await catalog.ReloadAsync();
         SwitchConnectionEntry entry = catalog.Children.OfType<SwitchConnectionEntry>()
             .Single(connection => connection.Path == fileName);
         await editCommand.ExecuteAsync(context with { Entries = [entry] });
 
-        await catalog.NavigateAsync(string.Empty);
+        await catalog.ReloadAsync();
     }
 }
