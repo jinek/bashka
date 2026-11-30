@@ -1,22 +1,33 @@
+using System.Runtime.Versioning;
+using System.Text.RegularExpressions;
+using Autofac.Features.AttributeFilters;
 using Autofac.Features.Metadata;
+using Bashka.Helpers;
 using Bashka.Plugins.Core.Abstract.Data;
+using Bashka.Plugins.Core.Configuration;
+using Bashka.Plugins.Core.Orthodox;
 using Bashka.Plugins.Core.Scoping;
 using Bashka.Plugins.Core.Worker.Schedulers;
 
 namespace Bashka.Plugins.Core.Abstract.Surrounding;
 
-public class RootsCatalog : PathCatalog, IRootsCatalog
+public partial class RootsCatalog(
+    Func<IEnumerable<Meta<ICatalog>>> catalogsFunction,
+    [KeyFilter(ICatalog.DefeaultCatalogTypeKey)] ICatalog defaultCatalog,
+    IUITaskFactory iuiTaskFactory,
+    RootsSettings settings,
+    OrthodoxCommanderSettings commanderSettings,
+    OrthodoxCommanderState state) : PathCatalog, IRootsCatalog
 {
+    public const string FavoriteExtension = ".desktop";
+    public const string FavoriteSection = "Desktop Entry";
     private const string EverythingPath = "everything";
-    private readonly Func<IEnumerable<Meta<ICatalog>>> _catalogsFunction;
-    private readonly UITaskFactory _iuiTaskFactory;
-    private (ICatalog Catalog, string Name, int FavoritesCount)[]? _catalogs;
+    private const string UserFavoritesPath = "user favorites";
+    
+    public static readonly string UserFavoritesLocation = Path.Combine(BashkaHelpers.DataDirectory, "Favorites");
 
-    public RootsCatalog(Func<IEnumerable<Meta<ICatalog>>> catalogsFunction, IUITaskFactory iuiTaskFactory)
-    {
-        _catalogsFunction = catalogsFunction;
-        _iuiTaskFactory = (UITaskFactory)iuiTaskFactory;
-    }
+    private readonly UITaskFactory _iuiTaskFactory = (UITaskFactory)iuiTaskFactory;
+    private (ICatalog Catalog, string Name, int RootsCount)[]? _catalogs;
 
     public override string Title => "Roots";
 
@@ -26,11 +37,11 @@ public class RootsCatalog : PathCatalog, IRootsCatalog
         {
             _catalogs = await _iuiTaskFactory.StartNew(() =>
             {
-                return _catalogsFunction()
+                return catalogsFunction()
                     .Where(meta => meta.Value.TypeKey != GetType().GetTypeKey())
                     .Select(meta => (meta.Value,
                         (string)RequiredMetadata(meta, ICatalog.NameMetadataKey),
-                        (int)RequiredMetadata(meta, ICatalog.FavoritesCountMetadataKey)))
+                        (int)RequiredMetadata(meta, ICatalog.RootsCountMetadataKey)))
                     .ToArray();
 
                 static object RequiredMetadata(Meta<ICatalog> meta, string key)
@@ -42,7 +53,7 @@ public class RootsCatalog : PathCatalog, IRootsCatalog
             Task[] tasks = await _iuiTaskFactory.StartNew(() =>
             {
                 //todo: can be merged into one task
-                return _catalogs.Where(catalog => catalog.FavoritesCount > 0)
+                return _catalogs.Where(catalog => catalog.RootsCount > 0)
                     .Select(catalog => catalog.Catalog.NavigateAsync(string.Empty))
                     .ToArray();
             });
@@ -50,33 +61,87 @@ public class RootsCatalog : PathCatalog, IRootsCatalog
             await Task.WhenAll((IEnumerable<Task>)tasks);
         }
 
-        return CurrentPath switch
+        return BashkaHelpers.PathSegments(CurrentPath!) switch
         {
-            EverythingPath => _catalogs.Select(catalog => CatalogEntry(catalog.Catalog, catalog.Name)).ToArray(),
-            ICatalog.RootFavoritesPath =>
+            [ICatalog.RootsPath] =>
             [
-                .. _catalogs.SelectMany(catalog => catalog.FavoritesCount switch
-                {
-                    > 0 => catalog.Catalog.Children.Take(catalog.FavoritesCount),
-                    0 => [CatalogEntry(catalog.Catalog, catalog.Name)],
-                    _ => []
-                }),
-                new Entry
-                {
-                    Path = EverythingPath, Name = EverythingPath, Size = -1, TimeStamp = DateTime.Now,
-                    IsDirectory = true, ParentCatalog = this
-                }
+                .. MergeByPathAndCatalogType(GetFavoritesAndSystemDirectories()
+                    .Concat(_catalogs.SelectMany(catalog => catalog.RootsCount switch
+                    {
+                        > 0 => catalog.Catalog.Children.Take(catalog.RootsCount),
+                        0 => [ToRootEntry(string.Empty, catalog.Name, catalog.Catalog)],
+                        _ => []
+                    }))),
+                ToRootEntry(EverythingPath, EverythingPath, this)
             ],
+            [EverythingPath] =>
+            [
+                ToRootEntry(UserFavoritesPath, UserFavoritesPath, this),
+                .. _catalogs.Select(catalog => ToRootEntry(string.Empty, catalog.Name, catalog.Catalog))
+            ],
+            [EverythingPath, UserFavoritesPath] => [.. GetUserFavorites()],
             _ => throw new InvalidPathException(CurrentPath)
         };
+    }
 
-        static Entry CatalogEntry(ICatalog catalog, string name)
+    internal static IEnumerable<Entry> MergeByPathAndCatalogType(IEnumerable<Entry> entries)
+    {
+        return entries.GroupBy(entry => (entry.ParentCatalog.TypeKey, entry.Path))
+            .Select(group => group.OfType<FavoriteEntry>().FirstOrDefault() ?? group.First());
+    }
+
+    /// <summary>
+    ///     Roots opening in the default catalog: user favorites, then important directories,
+    ///     an unlabeled one is named by its full path
+    /// </summary>
+    private IEnumerable<Entry> GetFavoritesAndSystemDirectories()
+    {
+        foreach (FavoriteEntry favorite in GetUserFavorites())
+            yield return favorite;
+
+        foreach ((string path, string? label) in GetDeclaredImportantSystemDirectories())
         {
-            return new Entry
+            if (!Directory.Exists(path)) continue;
+            string fullPath = BashkaHelpers.Normalize(path);
+            yield return ToRootEntry(fullPath, label ?? fullPath, defaultCatalog);
+        }
+    }
+
+    private IEnumerable<FavoriteEntry> GetUserFavorites()
+    {
+        if (!Directory.Exists(UserFavoritesLocation)) yield break;
+
+        foreach (string file in Directory.EnumerateFiles(UserFavoritesLocation, "*" + FavoriteExtension)
+                     .Order(StringComparer.Ordinal))
+        {
+            if (Settings.Read(file)[FavoriteSection] is not { } link ||
+                !Uri.TryCreate(link["URL"], UriKind.Absolute, out Uri? url) || !url.IsFile)
+                continue;
+
+            string path = BashkaHelpers.Normalize(url.LocalPath);
+            yield return new FavoriteEntry
             {
-                Path = string.Empty, Name = name, Size = -1, TimeStamp = DateTime.Now, IsDirectory = true,
-                ParentCatalog = catalog
+                Path = path, 
+                Name = link["Name"] is { Length: > 0 } name ? name : path, 
+                Size = -1,
+                TimeStamp = DateTime.Now, 
+                IsDirectory = true, 
+                ParentCatalog = defaultCatalog, 
+                LinkFile = file
             };
         }
+    }
+
+    internal static Entry ToRootEntry(string path, string name, ICatalog catalog)
+    {
+        return new Entry
+        {
+            Path = path, 
+            Name = name, 
+            Size = -1, 
+            TimeStamp = DateTime.Now, 
+            IsDirectory = true,
+            ParentCatalog = catalog
+        };
     }
 }
