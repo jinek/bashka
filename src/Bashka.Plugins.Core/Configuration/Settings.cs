@@ -115,7 +115,7 @@ public sealed class Settings
         }
     }
 
-    private static IniData Read(string path)
+    internal static IniData Read(string path)
     {
         return File.Exists(path) ? Parse(File.ReadAllText(path)) : new IniData();
     }

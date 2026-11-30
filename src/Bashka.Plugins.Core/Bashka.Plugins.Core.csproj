@@ -21,4 +21,9 @@
             <DependentUpon>VolkovCommander.axaml</DependentUpon>
         </AvaloniaXaml>
     </ItemGroup>
+    <ItemGroup>
+      <Compile Update="Abstract\Surrounding\RootsCatalog.system.cs">
+        <DependentUpon>RootsCatalog.cs</DependentUpon>
+      </Compile>
+    </ItemGroup>
 </Project>

@@ -93,16 +93,13 @@ public class BasicTests : BashkaAppTestBase
         await UITest.WaitText(@"sample_copy +txt");
 
         // opening roots: the roots drop-down always contains the "everything" entry,
-        // catalogs without favorites are represented by their names, settings are not offered,
+        // catalogs without roots of their own are represented by their names, settings are not offered,
         // local system is connected already
-        await UITest.KeyInput(Key.F1, RawInputModifiers.Alt);
-        await UITest.WaitText("everything");
-        await UITest.WaitText(@"│ SSH +│");
-        await UITest.WaitText(@"│ Plugins +│");
-        Assert.That(Buffer, Does.Not.Contain("Reconnect to local system"));
-        Assert.That(Buffer, Does.Not.Match(@"│ Settings +│"));
-        await UITest.KeyInput(Key.Escape);
-        await UITest.WaitNoText("everything");
+        await ShowLeftRoots();
+        string[] roots = [.. LeftPanel.Roots.Select(entry => entry.Name)];
+        Assert.That(roots, Does.Contain("SSH").And.Contain("Plugins"));
+        Assert.That(roots, Has.None.EqualTo("Settings").And.None.EqualTo("Reconnect to local system"));
+        await HideRoots();
 
         // viewing: F3 opens the file viewer, its content must be read and displayed,
         // and Escape must close it again
@@ -316,19 +313,6 @@ public class BasicTests : BashkaAppTestBase
         ];
         Color rowBackground = column.GroupBy(color => color).MaxBy(group => group.Count())!.Key;
         return column.Count(color => color != rowBackground);
-    }
-
-    private async Task QuickSearchAndSelect(string pattern)
-    {
-        await UITest.KeyInput(Key.F, RawInputModifiers.Control);
-        await UITest.StringInput(pattern);
-        await UITest.KeyInput(Key.Escape);
-    }
-
-    private async Task QuickSearchAndOpen(string pattern)
-    {
-        await QuickSearchAndSelect(pattern);
-        await UITest.KeyInput(Key.Enter);
     }
 
     private async Task WaitProcessing()

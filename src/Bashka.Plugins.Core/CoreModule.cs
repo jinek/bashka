@@ -15,6 +15,7 @@ public sealed class CoreModule : Module
     {
         builder.RegisterType<CommandExecutionContext>().AsSelf();
         builder.FullRegister<RootsCatalog, ICatalog>().Keyed<ICatalog>(ICatalog.RootCatalogKey);
+        builder.RegisterType<RecentLocations>().AsSelf().InstancePerHierarchy();
         builder.RegisterEnterCommand<GoBackCommand>();
         builder.FullRegister<CommandSelector, ICommandSelector>();
         builder.FullRegister<Panel, IPanel>();
@@ -24,6 +25,7 @@ public sealed class CoreModule : Module
         builder.RegisterSettings<OrthodoxCommanderSettings>();
         builder.RegisterSettings<OrthodoxCommanderState>();
         builder.RegisterSettings<OrthodoxCommanderKeyBindings>();
+        builder.RegisterSettings<RootsSettings>();
         builder.FullRegister<FunctionBar, FunctionBar>().AsSelf().InstancePerHierarchy();
 
         foreach (FunctionPage fSlotPage in Enum.GetValues<FunctionPage>())
@@ -48,6 +50,8 @@ public sealed class CoreModule : Module
 
         builder.RegisterFCommand<ShowLeftRootsCatalogCommand, ICatalog>(FunctionPage.Alt, FunctionKey.F1, "Left");
         builder.RegisterFCommand<ShowRightRootsCatalogCommand, ICatalog>(FunctionPage.Alt, FunctionKey.F2, "Right");
+        builder.RegisterFCommand<DeleteFavoriteCommand, RootsCatalog>(FunctionPage.Default, FunctionKey.F8, "-Fav",
+            true);
 
         builder.RegisterFCommand<FunctionPageChangeCatalogCommand, ICatalog>(FunctionPage.Default, FunctionKey.F12,
             "[Nrm]→Ctrl");

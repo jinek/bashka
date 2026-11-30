@@ -12,6 +12,7 @@ using Bashka.Plugins.Core.Scoping;
 using DynamicData.Binding;
 using JetBrains.Annotations;
 using ReactiveUI.Avalonia;
+using static Bashka.Plugins.Core.Abstract.Surrounding.RootsCatalog;
 
 namespace Bashka.Plugins.Core.Orthodox;
 
@@ -21,15 +22,18 @@ public class Panel : BaseObject, IPanel
     private readonly IIndex<string, ICatalog> _catalogsFactory;
     private readonly ICommandSelector _commandSelector;
     private readonly bool _isLeft = OrthodoxCommander.CreatingLeftPanel.CurrentValue;
+    private readonly RecentLocations _recentLocations;
     private readonly OrthodoxCommanderSettings _settings;
     private readonly OrthodoxCommanderState _state;
     private string? _defaultCatalogTypeKey;
+    private bool _isRootsUpdating;
 
     public Panel(ICommandSelector commandSelector,
         IIndex<string, ICatalog> catalogsFactory,
         IShellConnection shellConnection,
         OrthodoxCommanderSettings settings,
-        OrthodoxCommanderState state)
+        OrthodoxCommanderState state,
+        RecentLocations recentLocations)
     {
         _settings = settings;
         _state = state;
@@ -37,6 +41,7 @@ public class Panel : BaseObject, IPanel
         RootsCatalog = catalogsFactory[ICatalog.RootCatalogKey];
         _commandSelector = commandSelector;
         _catalogsFactory = catalogsFactory;
+        _recentLocations = recentLocations;
 
         this.WhenPropertyChanged(panel => panel.IsRootsVisible)
             .Skip(1)
@@ -67,7 +72,10 @@ public class Panel : BaseObject, IPanel
 
         RootsCatalog.WhenPropertyChanged(catalog => catalog.Children)
             .Skip(1)
-            .Subscribe(_ => { OnPropertyChanged(nameof(Roots)); });
+            .Subscribe(_ => RaiseRootsChanged());
+
+        recentLocations.WhenPropertyChanged(locations => locations.Recent, false)
+            .Subscribe(_ => RaiseRootsChanged());
 
         this.WhenPropertyChanged(panel => panel.CurrentCatalog)
             .Where(value => value.Value != null)
@@ -81,9 +89,13 @@ public class Panel : BaseObject, IPanel
             });
 
         this.WhenChanged(panel => panel.CurrentCatalog!.CurrentPath, (panel, _) => panel.CurrentCatalog)
-            .Where(catalog => catalog is { CurrentPath.Length: > 0 } && catalog.TypeKey == _defaultCatalogTypeKey &&
-                              IsOnDefaultConnection)
-            .Subscribe(catalog => SavedLocation = catalog!.CurrentPath);
+            .Where(catalog => catalog is { CurrentPath.Length: > 0 })
+            .Subscribe(catalog =>
+            {
+                recentLocations.Update(this, catalog!, catalog!.CurrentPath!);
+                if (catalog.TypeKey == _defaultCatalogTypeKey && IsOnDefaultConnection)
+                    SavedLocation = catalog.CurrentPath;
+            });
     }
 
     [AutoWire] public Lazy<OrthodoxCommander> Commander { get; [UsedImplicitly] internal init; } = null!;
@@ -109,7 +121,15 @@ public class Panel : BaseObject, IPanel
     public IShellConnection ShellConnection { get; }
     public ICatalog RootsCatalog { get; }
 
-    public IEnumerable<Entry> Roots => RootsCatalog.Children;
+    public IEnumerable<Entry> Roots =>
+    [
+        .. MergeByPathAndCatalogType(_recentLocations.Recent
+            .Where(location => location.Panel != this &&
+                               location.Catalog.TypeKey == _defaultCatalogTypeKey &&
+                               location.Panel.ShellConnection.IsEquivalentTo(ShellConnection))
+            .Select(location => ToRootEntry(location.Path, location.Path, location.Catalog))
+            .Concat(RootsCatalog.Children))
+    ];
 
     public void Push(ICatalog catalog)
     {
@@ -180,9 +200,23 @@ public class Panel : BaseObject, IPanel
         JumpToMatch(SelectedIndex + 1, true);
     }
 
+    private void RaiseRootsChanged()
+    {
+        // the combo box restores its selection after the list is replaced, it is not a choice of the user
+        _isRootsUpdating = true;
+        try
+        {
+            OnPropertyChanged(nameof(Roots));
+        }
+        finally
+        {
+            _isRootsUpdating = false;
+        }
+    }
+
     private async void InitializeCatalogs()
     {
-        await Task.WhenAll(RootsCatalog.NavigateAsync(ICatalog.RootFavoritesPath), OpenDefaultCatalogAsync());
+        await Task.WhenAll(RootsCatalog.NavigateAsync(ICatalog.RootsPath), OpenDefaultCatalogAsync());
     }
 
     public async Task OpenDefaultCatalogAsync()
@@ -255,7 +289,7 @@ public class Panel : BaseObject, IPanel
     [UsedImplicitly]
     public async void OnSelectedRootChanged(Entry? _, Entry? newRoot)
     {
-        if (newRoot == null)
+        if (newRoot == null || _isRootsUpdating)
             return;
 
         _catalogStack.Clear();
