@@ -17,12 +17,12 @@ public class GoBackCommand : CatalogCommand<ICatalog, GoBackEntry>
 
         if (catalog.CanNavigateBack)
         {
-            string lastDirName = BashkaHelpers.PathSegments(catalog.CurrentPath!)[^1];
+            CatalogPath previousPath = catalog.CurrentPath!;
 
             await catalog.NavigateBack();
 
             Entry[] currentChildren = [.. panel.CurrentChildren!];
-            Entry lastEntry = currentChildren.Single(entry1 => entry1.Path == lastDirName);
+            Entry lastEntry = currentChildren.Single(entry => catalog.CurrentPath!.Combine(entry.Path) == previousPath);
             int index = currentChildren.IndexOf(lastEntry);
             panel.SelectedIndex = index;
         }

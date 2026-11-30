@@ -25,14 +25,16 @@ public class ConnectionsCatalog : FileSystemCatalog
 
     public override bool CanNavigateBack => false;
 
-    public override Task<string> ResolveCurrentPathAsync()
+    private CatalogPath ConnectionsDirectoryPath => CatalogPath.FromLocal(ConnectionsDirectory, PathStyle);
+
+    public override Task<CatalogPath> ResolveCurrentPathAsync()
     {
-        return Task.FromResult(ConnectionsDirectory);
+        return Task.FromResult(ConnectionsDirectoryPath);
     }
 
-    public override Task NavigateAsync(string path)
+    public override Task NavigateAsync(CatalogPath path)
     {
-        return path != string.Empty ? throw new NotSupportedException() : base.NavigateAsync(ConnectionsDirectory);
+        return path.IsEmpty ? base.NavigateAsync(ConnectionsDirectoryPath) : throw new NotSupportedException();
     }
 
     public override Task NavigateBack()
@@ -55,9 +57,9 @@ public class ConnectionsCatalog : FileSystemCatalog
             !fileEntry.Name.EndsWith(".ini", StringComparison.OrdinalIgnoreCase))
             return null;
 
-        SshConnectionSettings settings = SshConnectionSettings.Load(fileEntry.FullPath);
+        SshConnectionSettings settings = SshConnectionSettings.Load(fileEntry.FullPath.ToString());
         return new SwitchConnectionEntry(fileEntry, this,
-            () => new SshShellConnection(SshConnectionSettings.Load(fileEntry.FullPath).ToConnectionInfo()),
+            () => new SshShellConnection(SshConnectionSettings.Load(fileEntry.FullPath.ToString()).ToConnectionInfo()),
             string.IsNullOrWhiteSpace(settings.Host) ? string.Empty : $"{settings.Host}:{settings.Port}");
     }
 }

@@ -1,3 +1,4 @@
+using Bashka.Helpers;
 using Bashka.Plugins.Foundation.ShellInteraction.Scripting;
 using Bashka.Plugins.Foundation.ShellInteraction.Scripting.Scripts;
 
@@ -7,7 +8,7 @@ public class CopyCommand : CopyOrMoveCommandBase
 {
     protected override string DialogTitle => "Enter file name";
 
-    protected override ShellMultiScript CreateScript(string sourcePath, string destinationPath)
+    protected override ShellMultiScript CreateScript(CatalogPath sourcePath, CatalogPath destinationPath)
     {
         return new CopyFileMultiScript(sourcePath, destinationPath);
     }

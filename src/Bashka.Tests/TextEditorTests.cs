@@ -1,3 +1,4 @@
+using Bashka.Helpers;
 using Bashka.Plugins.Core.Abstract;
 using Bashka.Plugins.Core.Abstract.Data;
 using Bashka.Plugins.Core.Abstract.Surrounding;
@@ -94,14 +95,15 @@ public class TextEditorTests
             var catalog = new RecordingCatalog(_directory);
             var entry = new FileEntry
             {
-                Path = "file with spaces.txt", Name = "file with spaces.txt",
-                FullPath = Path.Combine(_directory, "file with spaces.txt"), ParentCatalog = catalog
+                Path = (CatalogPath)"file with spaces.txt", Name = "file with spaces.txt",
+                FullPath = CatalogPath.FromLocal(Path.Combine(_directory, "file with spaces.txt"), PathStyle.Local),
+                ParentCatalog = catalog
             };
             var context = new CommandExecutionContext([entry], catalog, null, null, null);
             Assert.That(command.CanExecute(context), Is.True);
             await command.ExecuteAsync(context);
             Assert.That(catalog.Execution,
-                Is.EqualTo((_directory, Path.Combine(_directory, executable), entry.FullPath)));
+                Is.EqualTo((_directory, Path.Combine(_directory, executable), entry.FullPath.ToString())));
 
             string micro = "micro" + (OperatingSystem.IsWindows() ? ".exe" : string.Empty);
             CreateExecutable(_directory, micro);
@@ -135,17 +137,17 @@ public class TextEditorTests
     private sealed class RecordingCatalog(string directory) : BaseObject, IPtyExecutor
     {
         public (string WorkingDirectory, string Application, string Arguments)? Execution { get; private set; }
-        public string CurrentPath => directory;
+        public CatalogPath CurrentPath => CatalogPath.FromLocal(directory, PathStyle.Local);
         public string Title => "Editor test";
         public IEnumerable<Entry> Children => [];
         public bool CanNavigateBack => false;
 
-        public Task<string> ResolveCurrentPathAsync()
+        public Task<CatalogPath> ResolveCurrentPathAsync()
         {
-            return Task.FromResult(directory);
+            return Task.FromResult(CurrentPath);
         }
 
-        public Task NavigateAsync(string path)
+        public Task NavigateAsync(CatalogPath path)
         {
             throw new NotSupportedException();
         }

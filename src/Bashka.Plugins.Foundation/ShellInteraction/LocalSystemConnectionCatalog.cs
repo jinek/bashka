@@ -1,3 +1,4 @@
+using Bashka.Helpers;
 using Bashka.Plugins.Core.Abstract;
 using Bashka.Plugins.Core.Abstract.Data;
 using Bashka.Plugins.Core.Scoping;
@@ -6,11 +7,11 @@ namespace Bashka.Plugins.Foundation.ShellInteraction;
 
 public class LocalSystemConnectionCatalog(IShellConnection shellConnection) : BaseObject, ICatalog
 {
-    public string CurrentPath => string.Empty;
+    public CatalogPath CurrentPath => CatalogPath.Empty;
     public string Title => "▸Local system◂";
     public IEnumerable<Entry> Children { get; private set; } = [];
 
-    public Task NavigateAsync(string path)
+    public Task NavigateAsync(CatalogPath path)
     {
         Children = shellConnection is LocalSystemShellConnection
             ? []

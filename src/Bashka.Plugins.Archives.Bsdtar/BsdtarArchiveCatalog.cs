@@ -1,4 +1,5 @@
 using System.Globalization;
+using Bashka.Helpers;
 using Bashka.Plugins.Archives.Bsdtar.Scripts;
 using Bashka.Plugins.Core.Abstract.Data;
 using Bashka.Plugins.Foundation.FileSystem;
@@ -12,7 +13,6 @@ namespace Bashka.Plugins.Archives.Bsdtar;
 /// </summary>
 public class BsdtarArchiveCatalog : ShellCatalog, IReadStreamCatalog
 {
-    private const char Separator = '/';
     private const int MaxArchiveNameLength = 20;
 
 
@@ -33,7 +33,7 @@ public class BsdtarArchiveCatalog : ShellCatalog, IReadStreamCatalog
         }
     }
 
-    public Stream ReadStream(string fullPath)
+    public Stream ReadStream(CatalogPath fullPath)
     {
         var content = new MemoryStream();
         using var writer = new StreamWriter(content, leaveOpen: true);
@@ -47,23 +47,23 @@ public class BsdtarArchiveCatalog : ShellCatalog, IReadStreamCatalog
         return content;
     }
 
-    public override string Title => string.IsNullOrEmpty(CurrentPath)
-        ? ArchiveEntry.Name
-        : $"{ShortArchiveName}{Separator}{CurrentPath}";
+    public override string Title => CurrentPath is { IsEmpty: false }
+        ? $"{ShortArchiveName}/{CurrentPath}"
+        : ArchiveEntry.Name;
 
     /// <summary>
     ///     The root of the archive is an empty path, so the amount of path segments can not be used here
     /// </summary>
-    public override bool CanNavigateBack => !string.IsNullOrEmpty(CurrentPath);
+    public override bool CanNavigateBack => CurrentPath is { IsEmpty: false };
 
     private FileEntry CreateEntry(RawBsdtarEntry rawEntry)
     {
-        string entryPath = EntryPath(rawEntry.Name);
-        string name = Path.GetFileName(entryPath);
+        CatalogPath entryPath = EntryPath(rawEntry.Name);
+        string name = entryPath.Name;
 
         return new FileEntry
         {
-            Path = name,
+            Path = (CatalogPath)name,
             Name = name,
             FullPath = entryPath,
             Size = long.Parse(rawEntry.Size),
@@ -74,12 +74,12 @@ public class BsdtarArchiveCatalog : ShellCatalog, IReadStreamCatalog
         };
     }
 
-    private FileEntry CreateDirectoryEntry(string entryPath, DateTime timeStamp)
+    private FileEntry CreateDirectoryEntry(CatalogPath entryPath, DateTime timeStamp)
     {
-        string name = Path.GetFileName(entryPath);
+        string name = entryPath.Name;
         return new FileEntry
         {
-            Path = name,
+            Path = (CatalogPath)name,
             Name = name,
             FullPath = entryPath,
             TimeStamp = timeStamp,
@@ -93,20 +93,11 @@ public class BsdtarArchiveCatalog : ShellCatalog, IReadStreamCatalog
     ///     Paths of the listing are converted to the paths of entries: slash separated, without a leading
     ///     "./" of tar based formats and without a trailing slash of directories. Symlinks are listed as "link -&gt; target".
     /// </summary>
-    private static string EntryPath(string listedName)
+    private static CatalogPath EntryPath(string listedName)
     {
-        string result = listedName;
-
-        int symlinkArrowIndex = result.IndexOf(" -> ", StringComparison.Ordinal);
-        if (symlinkArrowIndex >= 0)
-            result = result[..symlinkArrowIndex];
-
-        result = result.Trim(Separator);
-
-        while (result.StartsWith($".{Separator}", StringComparison.Ordinal))
-            result = result[2..].Trim(Separator);
-
-        return result == "." ? string.Empty : result;
+        int symlinkArrowIndex = listedName.IndexOf(" -> ", StringComparison.Ordinal);
+        string result = symlinkArrowIndex >= 0 ? listedName[..symlinkArrowIndex] : listedName;
+        return CatalogPath.Parse(result.TrimStart('/'), PathStyle.Posix);
     }
 
     private static DateTime ParseTimeStamp(string month, string day, string timeOrYear)
@@ -123,8 +114,8 @@ public class BsdtarArchiveCatalog : ShellCatalog, IReadStreamCatalog
     protected override Task<IEnumerable<Entry>> GetChildrenInternal()
     {
         //todo: low: this duplictaes ArchiveCatalogBase
-        string currentPath = CurrentPath!;
-        string prefix = currentPath == string.Empty ? string.Empty : currentPath + Separator;
+        CatalogPath currentPath = CurrentPath!;
+        int depth = currentPath.Segments.Length;
 
         var directories = new Dictionary<string, FileEntry>();
         var files = new List<FileEntry>();
@@ -136,29 +127,23 @@ public class BsdtarArchiveCatalog : ShellCatalog, IReadStreamCatalog
 
         foreach (FileEntry archiveEntry in allEntries)
         {
-            if (!archiveEntry.FullPath.StartsWith(prefix, StringComparison.Ordinal))
+            //the directory itself is skipped too
+            if (!archiveEntry.FullPath.StartsWith(currentPath) || archiveEntry.FullPath.Segments.Length == depth)
                 continue;
 
-            string relativePath = archiveEntry.FullPath[prefix.Length..];
-
-            if (relativePath == string.Empty)
-                //this directory itself
-                continue;
-
-            int separatorIndex = relativePath.IndexOf(Separator);
-            if (separatorIndex < 0)
+            string name = archiveEntry.FullPath.Segments[depth];
+            if (archiveEntry.FullPath.Segments.Length == depth + 1)
             {
                 if (archiveEntry.IsDirectory)
-                    directories.TryAdd(relativePath, archiveEntry);
+                    directories.TryAdd(name, archiveEntry);
                 else
                     files.Add(archiveEntry);
                 continue;
             }
 
             //a directory can be listed by an own entry and by entries inside of it, so it's deduplicated
-            string name = relativePath[..separatorIndex];
             if (!directories.ContainsKey(name))
-                directories.Add(name, CreateDirectoryEntry(prefix + name, archiveEntry.TimeStamp));
+                directories.Add(name, CreateDirectoryEntry(currentPath / name, archiveEntry.TimeStamp));
         }
 
         return Task.FromResult<IEnumerable<Entry>>([

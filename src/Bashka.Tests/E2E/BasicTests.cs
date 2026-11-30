@@ -1,3 +1,4 @@
+using Bashka.Helpers;
 using System.Text.RegularExpressions;
 using Autofac;
 using Avalonia;
@@ -115,11 +116,11 @@ public class BasicTests : BashkaAppTestBase
     {
         await WaitProcessing();
         await OpenLeftPanelAt(SandboxPath);
-        await UITest.WaitBuffer(_ => Commander.LeftPanel!.CurrentCatalog?.CurrentPath == SandboxPath,
+        await UITest.WaitBuffer(_ => Commander.LeftPanel!.CurrentCatalog?.CurrentPath == (CatalogPath)SandboxPath,
             "Left panel is not opened at the saved location");
         await UITest.WaitText(SampleFileDisplay);
         Assert.That(Commander.RightPanel!.CurrentCatalog?.CurrentPath,
-            Is.EqualTo(TestContext.CurrentContext.TestDirectory), "location of the other panel is kept apart");
+            Is.EqualTo((CatalogPath)TestContext.CurrentContext.TestDirectory), "location of the other panel is kept apart");
     }
 
     [Test]
@@ -254,13 +255,13 @@ public class BasicTests : BashkaAppTestBase
         var navigation = Task.CompletedTask;
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
-            navigation = Commander.LeftPanel!.CurrentCatalog!.NavigateAsync(away);
+            navigation = Commander.LeftPanel!.CurrentCatalog!.NavigateAsync((CatalogPath)away);
         });
         await navigation.WaitAsync(TimeSpan.FromSeconds(20));
 
-        string workingDirectory =
+        CatalogPath workingDirectory =
             await Dispatcher.UIThread.InvokeAsync(() => Commander.LeftPanel!.CurrentCatalog!.ResolveCurrentPathAsync());
-        if (workingDirectory != away)
+        if (workingDirectory != (CatalogPath)away)
             throw new InvalidOperationException(
                 $"Shell of the left panel works in {workingDirectory} instead of {away}, {directory} is still in use");
     }

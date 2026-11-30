@@ -1,3 +1,4 @@
+using Bashka.Helpers;
 using System.Diagnostics.CodeAnalysis;
 using Bashka.Plugins.Core.Abstract;
 using Bashka.Plugins.Foundation.FileSystem;
@@ -11,8 +12,8 @@ public sealed class SwitchConnectionEntry : FileEntry
     [SetsRequiredMembers]
     public SwitchConnectionEntry(string name, ICatalog catalog, Func<IShellConnection> connectionFactory)
     {
-        Path = string.Empty;
-        FullPath = string.Empty;
+        Path = CatalogPath.Empty;
+        FullPath = CatalogPath.Empty;
         Name = name;
         Size = -1;
         TimeStamp = DateTime.Now;

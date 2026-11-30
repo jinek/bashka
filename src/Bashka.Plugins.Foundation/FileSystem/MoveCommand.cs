@@ -1,3 +1,4 @@
+using Bashka.Helpers;
 using Bashka.Plugins.Foundation.ShellInteraction.Scripting;
 using Bashka.Plugins.Foundation.ShellInteraction.Scripting.Scripts;
 
@@ -9,7 +10,7 @@ public class MoveCommand : CopyOrMoveCommandBase
 
     protected override bool SourceIsGone => ToAnotherPanel;
 
-    protected override ShellMultiScript CreateScript(string sourcePath, string destinationPath)
+    protected override ShellMultiScript CreateScript(CatalogPath sourcePath, CatalogPath destinationPath)
     {
         return new MoveFileMultiScript(sourcePath, destinationPath);
     }

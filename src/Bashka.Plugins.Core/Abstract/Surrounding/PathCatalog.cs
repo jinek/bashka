@@ -27,29 +27,27 @@ public abstract class PathCatalog : BaseObject, ICatalog
         }
     }
 
-    public string? CurrentPath { get; private set; }
+    public CatalogPath? CurrentPath { get; private set; }
+
+    public virtual PathStyle PathStyle => PathStyle.Posix;
 
     [DependsOn(nameof(CurrentPath))] public abstract string Title { get; }
 
     public IEnumerable<Entry> Children => _children ?? [];
 
-    public virtual async Task NavigateAsync(string path)
+    public virtual async Task NavigateAsync(CatalogPath path)
     {
-        await ChangePathAndPreloadAsync(BashkaHelpers.PathJoin(CurrentPath ?? string.Empty, path));
+        await ChangePathAndPreloadAsync(CurrentPath?.Combine(path) ?? path);
     }
 
-    public virtual bool CanNavigateBack => CurrentPath != null && BashkaHelpers.PathSegments(CurrentPath).Length > 1;
+    public virtual bool CanNavigateBack => CurrentPath?.Parent is { IsEmpty: false };
 
     public virtual async Task NavigateBack()
     {
-        string[] pathSegments = BashkaHelpers.PathSegments(CurrentPath!);
-        if (pathSegments.Length == 0)
-            throw new NavigationException();
-        string directoryName = BashkaHelpers.PathJoin(pathSegments[..^1]);
-        await ChangePathAndPreloadAsync(directoryName);
+        await ChangePathAndPreloadAsync(CurrentPath?.Parent ?? throw new NavigationException());
     }
 
-    private async Task ChangePathAndPreloadAsync(string newPath)
+    private async Task ChangePathAndPreloadAsync(CatalogPath newPath)
     {
         await EnsureCurrentPathLoaded();
         CurrentPath = newPath;

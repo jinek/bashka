@@ -60,7 +60,7 @@ public partial class RootsCatalog(
             await Task.WhenAll((IEnumerable<Task>)tasks);
         }
 
-        return BashkaHelpers.PathSegments(CurrentPath!) switch
+        return CurrentPath!.Segments switch
         {
             [ICatalog.RootsPath] =>
             [
@@ -68,15 +68,15 @@ public partial class RootsCatalog(
                     .Concat(_catalogs.SelectMany(catalog => catalog.RootsCount switch
                     {
                         > 0 => catalog.Catalog.Children.Take(catalog.RootsCount),
-                        0 => [ToRootEntry(string.Empty, catalog.Name, catalog.Catalog)],
+                        0 => [ToRootEntry(CatalogPath.Empty, catalog.Name, catalog.Catalog)],
                         _ => []
                     }))),
-                ToRootEntry(EverythingPath, EverythingPath, this)
+                ToRootEntry((CatalogPath)EverythingPath, EverythingPath, this)
             ],
             [EverythingPath] =>
             [
-                ToRootEntry(UserFavoritesPath, UserFavoritesPath, this),
-                .. _catalogs.Select(catalog => ToRootEntry(string.Empty, catalog.Name, catalog.Catalog))
+                ToRootEntry((CatalogPath)UserFavoritesPath, UserFavoritesPath, this),
+                .. _catalogs.Select(catalog => ToRootEntry(CatalogPath.Empty, catalog.Name, catalog.Catalog))
             ],
             [EverythingPath, UserFavoritesPath] => [.. GetUserFavorites()],
             _ => throw new InvalidPathException(CurrentPath)
@@ -101,8 +101,8 @@ public partial class RootsCatalog(
         foreach ((string path, string? label) in GetDeclaredImportantSystemDirectories())
         {
             if (!Directory.Exists(path)) continue;
-            string fullPath = BashkaHelpers.Normalize(path);
-            yield return ToRootEntry(fullPath, label ?? fullPath, defaultCatalog);
+            CatalogPath fullPath = CatalogPath.FromLocal(path, defaultCatalog.PathStyle);
+            yield return ToRootEntry(fullPath, label ?? fullPath.ToString(), defaultCatalog);
         }
     }
 
@@ -117,11 +117,11 @@ public partial class RootsCatalog(
                 !Uri.TryCreate(link["URL"], UriKind.Absolute, out Uri? url) || !url.IsFile)
                 continue;
 
-            string path = BashkaHelpers.Normalize(url.LocalPath);
+            CatalogPath path = CatalogPath.FromLocal(url.LocalPath, defaultCatalog.PathStyle);
             yield return new FavoriteEntry
             {
                 Path = path,
-                Name = link["Name"] is { Length: > 0 } name ? name : path,
+                Name = link["Name"] is { Length: > 0 } name ? name : path.ToString(),
                 Size = -1,
                 TimeStamp = DateTime.Now,
                 IsDirectory = true,
@@ -131,7 +131,7 @@ public partial class RootsCatalog(
         }
     }
 
-    internal static Entry ToRootEntry(string path, string name, ICatalog catalog)
+    internal static Entry ToRootEntry(CatalogPath path, string name, ICatalog catalog)
     {
         return new Entry
         {

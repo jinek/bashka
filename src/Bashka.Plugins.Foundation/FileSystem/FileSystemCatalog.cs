@@ -14,8 +14,6 @@ namespace Bashka.Plugins.Foundation.FileSystem;
 
 public class FileSystemCatalog : ShellCatalog, IReadStreamCatalog, IWriteStreamCatalog, IPtyExecutor
 {
-    public const string LinuxRootCatalog = "/";
-
     /// <summary>
     ///     Amount of raw bytes sent in one shell command. Encoded as base64 it takes 4/3 of that size,
     ///     which must stay well below the shell command line limit.
@@ -45,17 +43,17 @@ public class FileSystemCatalog : ShellCatalog, IReadStreamCatalog, IWriteStreamC
         cancellationToken.ThrowIfCancellationRequested();
     }
 
-    public override string Title => CurrentPath ?? "File System";
+    public override string Title => CurrentPath?.ToString() ?? "File System";
 
     //public override string Title => Path.GetPathRoot(CurrentPath) ?? " ";
 
-    public virtual Task<string> ResolveCurrentPathAsync()
+    public virtual Task<CatalogPath> ResolveCurrentPathAsync()
     {
         CurrentDirectoryLine currentDirectory = ShellSession.ExecuteScalar(new GetCurrentDirectoryShellMultiScript());
-        return Task.FromResult(currentDirectory.Line);
+        return Task.FromResult(CatalogPath.Parse(currentDirectory.Line, PathStyle));
     }
 
-    public Stream ReadStream(string fullPath)
+    public Stream ReadStream(CatalogPath fullPath)
     {
         string base64 = string.Concat(ShellSession
             .PrepareQuery(new ReadBase64ShellMultiScript(fullPath))
@@ -64,7 +62,7 @@ public class FileSystemCatalog : ShellCatalog, IReadStreamCatalog, IWriteStreamC
         return new MemoryStream(Convert.FromBase64String(base64), false);
     }
 
-    public void WriteStream(string fullPath, Stream stream)
+    public void WriteStream(CatalogPath fullPath, Stream stream)
     {
         ShellSession.ExecuteNonQuery(new TruncateFileShellMultiScript(fullPath));
 
@@ -82,7 +80,7 @@ public class FileSystemCatalog : ShellCatalog, IReadStreamCatalog, IWriteStreamC
         Entry[] result = ShellSession.PrepareQuery(logicalDrivesShellMultiScript).Select(rawDrive =>
                 new Entry
                 {
-                    Path = rawDrive.Target,
+                    Path = CatalogPath.Parse(rawDrive.Target, PathStyle),
                     Name = rawDrive.Target,
                     TimeStamp = DateTime.Now,
                     IsDirectory = true,
@@ -90,13 +88,13 @@ public class FileSystemCatalog : ShellCatalog, IReadStreamCatalog, IWriteStreamC
                 })
             .ToArray();
 
-        Entry? linuxRoot = result.SingleOrDefault(entry => entry.Path == LinuxRootCatalog);
+        Entry? linuxRoot = result.SingleOrDefault(entry => entry.Path is { IsRooted: true, Segments.IsEmpty: true });
         return linuxRoot != null
             ? new[] { linuxRoot }.Union(result.Where(entry => entry != linuxRoot)).ToArray()
             : result;
     }
 
-    private IEnumerable<FileEntry> GetEntries(string path)
+    private IEnumerable<FileEntry> GetEntries(CatalogPath path)
     {
         var dirShellMultiScript = new DirShellMultiScript(path);
         IEnumerable<RawFile> query = ShellSession.PrepareQuery(dirShellMultiScript);
@@ -118,7 +116,7 @@ public class FileSystemCatalog : ShellCatalog, IReadStreamCatalog, IWriteStreamC
             progress.ReportProgress($"Listing {name}",
                 totalBytes > 0 ? (byte)Math.Min(100, processedBytes * 100 / totalBytes) : (byte)0);
             var category = EntryCategory.Default;
-            string fullPath = BashkaHelpers.PathJoin(path, name);
+            CatalogPath fullPath = path / name;
 
             if (name.StartsWith(".", StringComparison.Ordinal))
             {
@@ -130,7 +128,7 @@ public class FileSystemCatalog : ShellCatalog, IReadStreamCatalog, IWriteStreamC
                 ICommand[] commands = _commandSelector.SelectCommands(new CommandExecutionContext([
                     new FileEntry
                     {
-                        Path = name,
+                        Path = (CatalogPath)name,
                         Name = name,
                         FullPath = fullPath,
                         TimeStamp = DateTime.Now,
@@ -139,7 +137,7 @@ public class FileSystemCatalog : ShellCatalog, IReadStreamCatalog, IWriteStreamC
                     }
                 ], this, null, null, null));
                 if (commands.OfType<IRegexCommand>()
-                    .Any(command => command.Regexp != null && command.DoesRegexMatch(fullPath)))
+                    .Any(command => command.Regexp != null && command.DoesRegexMatch(fullPath.ToString())))
                     category = EntryCategory.Important;
                 else if (new[] { ".sh", ".exe", ".dll", "*.msi", "*.dev" }.Any(ending =>
                              name.EndsWith(ending, StringComparison.OrdinalIgnoreCase)))
@@ -148,7 +146,7 @@ public class FileSystemCatalog : ShellCatalog, IReadStreamCatalog, IWriteStreamC
 
             yield return new FileEntry
             {
-                Path = name,
+                Path = (CatalogPath)name,
                 Name = name,
                 FullPath = fullPath,
                 Size = sizeBytes,
@@ -171,10 +169,11 @@ public class FileSystemCatalog : ShellCatalog, IReadStreamCatalog, IWriteStreamC
 
     protected override Task<IEnumerable<Entry>> GetChildrenInternal()
     {
-        string? currentPath = CurrentPath;
-        if (!string.IsNullOrEmpty(currentPath))
-            ShellSession.ExecuteNonQuery(new ChangeDirectoryShellMultiScript(currentPath));
+        CatalogPath currentPath = CurrentPath!;
+        if (currentPath.IsEmpty)
+            return Task.FromResult(GetDrives());
 
-        return Task.FromResult(currentPath == string.Empty ? GetDrives() : GetEntries(currentPath!));
+        ShellSession.ExecuteNonQuery(new ChangeDirectoryShellMultiScript(currentPath));
+        return Task.FromResult<IEnumerable<Entry>>(GetEntries(currentPath));
     }
 }

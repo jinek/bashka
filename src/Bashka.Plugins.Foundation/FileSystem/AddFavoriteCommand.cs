@@ -19,20 +19,20 @@ public class AddFavoriteCommand(WorkerTaskFactory workerTaskFactory)
     {
         return context is
         {
-            Catalog: FileSystemCatalog { CurrentPath.Length: > 0 },
+            Catalog: FileSystemCatalog { CurrentPath.IsEmpty: false },
             Panel.ShellConnection: LocalSystemShellConnection
         };
     }
 
     public async Task ExecuteAsync(CommandExecutionContext context)
     {
-        string path = BashkaHelpers.Normalize(context.Catalog!.CurrentPath!);
+        CatalogPath path = context.Catalog!.CurrentPath!;
         if (context.Panel!.Roots.OfType<FavoriteEntry>().Any(favorite => favorite.Path == path))
             throw new UserErrorException($"{path} is already in favorites");
 
         await workerTaskFactory.StartNewWorkerTask(async (cancellationToken, _, _) =>
             {
-                string name = Path.GetFileName(path) is { Length: > 0 } directoryName ? directoryName : "root";
+                string name = path.Segments.IsEmpty ? "root" : path.Name;
                 string file = Path.Combine(RootsCatalog.UserFavoritesLocation, name + RootsCatalog.FavoriteExtension);
                 for (int index = 2; File.Exists(file); index++)
                     file = Path.Combine(RootsCatalog.UserFavoritesLocation,
@@ -43,7 +43,7 @@ public class AddFavoriteCommand(WorkerTaskFactory workerTaskFactory)
                                                     [{RootsCatalog.FavoriteSection}]
                                                     Type=Link
                                                     Name={path}
-                                                    URL={new Uri(path).AbsoluteUri}
+                                                    URL={new Uri(path.ToString()).AbsoluteUri}
 
                                                     """, cancellationToken);
             }, $"Adding {path} to favorites");

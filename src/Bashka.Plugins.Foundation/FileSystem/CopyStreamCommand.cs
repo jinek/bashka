@@ -37,7 +37,7 @@ public class CopyStreamCommand : CatalogCommand<IReadStreamCatalog, FileEntry>
 
         await _workerTaskFactory.StartNewWorkerTask(async (_, _, _) =>
         {
-            string destinationPath = BashkaHelpers.PathJoin(innerContext.AnotherCatalog!.CurrentPath!, fileName);
+            CatalogPath destinationPath = innerContext.AnotherCatalog!.CurrentPath! / fileName;
             await using Stream sourceStream =
                 ((IReadStreamCatalog)innerContext.Catalog!).ReadStream(entry.FullPath);
             ((IWriteStreamCatalog)innerContext.AnotherCatalog).WriteStream(destinationPath, sourceStream);
@@ -45,7 +45,7 @@ public class CopyStreamCommand : CatalogCommand<IReadStreamCatalog, FileEntry>
 
         await innerContext.AnotherCatalog!.ReloadAsync();
 
-        Entry? newEntry = innerContext.AnotherCatalog!.Children.SingleOrDefault(entry2 => entry2.Path == fileName);
+        Entry? newEntry = innerContext.AnotherCatalog!.Children.SingleOrDefault(entry2 => entry2.Path == (CatalogPath)fileName);
         if (newEntry == null) throw new UserErrorException("File was removed");
 
         innerContext.AnotherPanel!.SelectedEntry = newEntry;

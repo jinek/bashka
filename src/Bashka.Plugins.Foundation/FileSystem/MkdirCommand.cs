@@ -36,7 +36,7 @@ public class MkdirCommand : TypeKeyedObject, IFunctionBarCommand<ShellCatalog>
 
         await _workerTaskFactory.StartNewWorkerTask(async (_, _, _) =>
         {
-            string path = BashkaHelpers.PathJoin(context.Catalog!.CurrentPath!, fileName);
+            CatalogPath path = context.Catalog!.CurrentPath! / fileName;
             ((ShellCatalog)context.Catalog)
                 .ShellSession
                 .ExecuteNonQuery(new MkdirMultiScript(path));
@@ -44,7 +44,7 @@ public class MkdirCommand : TypeKeyedObject, IFunctionBarCommand<ShellCatalog>
 
         await context.Catalog!.ReloadAsync();
 
-        Entry? newEntry = context.Catalog!.Children.SingleOrDefault(entry => entry.Path == fileName);
+        Entry? newEntry = context.Catalog!.Children.SingleOrDefault(entry => entry.Path == (CatalogPath)fileName);
         if (newEntry == null) throw new UserErrorException("Directory was removed");
 
         // now selecting new entry

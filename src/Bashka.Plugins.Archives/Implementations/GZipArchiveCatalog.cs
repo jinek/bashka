@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using Bashka.Helpers;
 using Bashka.Plugins.Core.Abstract.Data;
 using Bashka.Plugins.Core.Abstract.Surrounding;
 using Bashka.Plugins.Foundation.FileSystem;
@@ -11,10 +12,10 @@ public class GZipArchiveCatalog(Stream stream, Entry entry) : ArchiveCatalogBase
     {
         // Compressors like gzip pack a single file only, so such an archive is shown as a single entry catalog.
         string entryName = Path.GetFileNameWithoutExtension(ArchiveEntry.Name);
-        return [CreateEntry(entryName, 0, ArchiveEntry.TimeStamp, false)];
+        return [CreateEntry((CatalogPath)entryName, 0, ArchiveEntry.TimeStamp, false)];
     }
 
-    public override Stream ReadStream(string fullPath)
+    public override Stream ReadStream(CatalogPath fullPath)
     {
         if (fullPath != Entries[0].FullPath)
             throw new UserErrorException($"'{fullPath}' is not found in the archive");

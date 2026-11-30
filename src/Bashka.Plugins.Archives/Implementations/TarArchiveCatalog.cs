@@ -1,4 +1,5 @@
 using System.Formats.Tar;
+using Bashka.Helpers;
 using Bashka.Plugins.Core.Abstract.Data;
 using Bashka.Plugins.Core.Abstract.Surrounding;
 using Bashka.Plugins.Foundation.FileSystem;
@@ -32,7 +33,7 @@ public class TarArchiveCatalog(Stream stream, Entry entry) : ArchiveCatalogBase(
         var result = new List<FileEntry>();
         while (tarReader.GetNextEntry() is { } tarEntry)
             result.Add(CreateEntry(
-                tarEntry.Name,
+                EntryPath(tarEntry.Name),
                 tarEntry.Length,
                 tarEntry.ModificationTime.DateTime,
                 tarEntry.EntryType is TarEntryType.Directory or TarEntryType.DirectoryList));
@@ -40,13 +41,13 @@ public class TarArchiveCatalog(Stream stream, Entry entry) : ArchiveCatalogBase(
         return result;
     }
 
-    public override Stream ReadStream(string fullPath)
+    public override Stream ReadStream(CatalogPath fullPath)
     {
         ArchiveStream!.Position = 0;
         using var tarReader = new TarReader(ArchiveStream, true);
         while (tarReader.GetNextEntry() is { } tarEntry)
         {
-            if (ArchivePath.Normalize(tarEntry.Name) != fullPath)
+            if (EntryPath(tarEntry.Name) != fullPath)
                 continue;
 
             if (tarEntry.DataStream == null)

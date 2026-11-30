@@ -1,3 +1,4 @@
+using Bashka.Helpers;
 using Autofac;
 using Avalonia.Input;
 using Avalonia.Threading;
@@ -37,7 +38,7 @@ public class SettingsEditingTests : BashkaAppTestBase
             });
             await execution.WaitAsync(TimeSpan.FromSeconds(20));
 
-            Assert.That(catalog.CurrentPath, Is.EqualTo(Settings.UserDirectory));
+            Assert.That(catalog.CurrentPath, Is.EqualTo((CatalogPath)Settings.UserDirectory));
             Entry[] entries = [.. catalog.Children];
             Assert.That(entries.Select(entry => entry.DisplayName), Is.EqualTo(new[]
             {
@@ -65,7 +66,7 @@ public class SettingsEditingTests : BashkaAppTestBase
             await execution.WaitAsync(TimeSpan.FromSeconds(20));
             Assert.That(editor.TextBeforeEdit, Does.StartWith("; Read-only defaults of Bashka.Plugins.Core"));
             Assert.That(editor.TextBeforeEdit, Does.Contain("QuickSearchCommand = CTRL+F"));
-            Assert.That(File.Exists(editor.Entry!.FullPath), Is.False, "temporary copy is discarded");
+            Assert.That(File.Exists(editor.Entry!.FullPath.ToString()), Is.False, "temporary copy is discarded");
         }
         finally
         {
@@ -130,7 +131,7 @@ public class SettingsEditingTests : BashkaAppTestBase
         public async Task ExecuteAsync(CommandExecutionContext context)
         {
             Entry = (FileEntry)context.Entries.Single();
-            TextBeforeEdit = await File.ReadAllTextAsync(Entry.FullPath);
+            TextBeforeEdit = await File.ReadAllTextAsync(Entry.FullPath.ToString());
         }
     }
 }

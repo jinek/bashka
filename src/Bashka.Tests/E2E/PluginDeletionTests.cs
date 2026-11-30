@@ -1,3 +1,4 @@
+using Bashka.Helpers;
 using Autofac;
 using Avalonia.Input;
 using Avalonia.Threading;
@@ -218,7 +219,7 @@ public class PluginDeletionTests : BashkaAppTestBase
     {
         return new PluginEntry
         {
-            Path = id, Name = id, FullPath = "plugins/" + id, ParentCatalog = catalog,
+            Path = (CatalogPath)id, Name = id, FullPath = (CatalogPath)"plugins" / id, ParentCatalog = catalog,
             Package = new SearchResult { PackageId = id, Version = version }, LocalOnly = localOnly
         };
     }

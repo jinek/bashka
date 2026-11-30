@@ -1,3 +1,4 @@
+using Bashka.Helpers;
 using Autofac.Features.Indexed;
 using Bashka.Plugins.Core.Abstract;
 using Bashka.Plugins.Core.Abstract.Data;
@@ -31,7 +32,7 @@ public class NewConnectionCommand(IDialogProvider dialogProvider, IIndex<string,
 
         await catalog.ReloadAsync();
         SwitchConnectionEntry entry = catalog.Children.OfType<SwitchConnectionEntry>()
-            .Single(connection => connection.Path == fileName);
+            .Single(connection => connection.Path == (CatalogPath)fileName);
         await editCommand.ExecuteAsync(context with { Entries = [entry] });
 
         await catalog.ReloadAsync();

@@ -1,3 +1,4 @@
+using Bashka.Helpers;
 using System.Diagnostics.CodeAnalysis;
 using Bashka.Plugins.Core.Abstract;
 using Bashka.Plugins.Core.Abstract.Data;
@@ -14,7 +15,7 @@ public sealed class PluginSettingsEntry : Entry
     public PluginSettingsEntry(PluginSettingsFile file, ICatalog catalog)
     {
         File = file;
-        Path = file.ResourceName;
+        Path = (CatalogPath)file.ResourceName;
         Name = file.ResourceName;
         Extension = System.IO.Path.GetExtension(file.ResourceName).TrimStart('.');
         Size = file.Content.Length;

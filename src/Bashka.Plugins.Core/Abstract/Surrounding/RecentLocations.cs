@@ -1,3 +1,4 @@
+using Bashka.Helpers;
 using Bashka.Plugins.Core.Scoping;
 
 namespace Bashka.Plugins.Core.Abstract.Surrounding;
@@ -7,9 +8,9 @@ namespace Bashka.Plugins.Core.Abstract.Surrounding;
 /// </summary>
 public sealed class RecentLocations : BaseObject
 {
-    public IReadOnlyList<(IPanel Panel, ICatalog Catalog, string Path)> Recent { get; private set; } = [];
+    public IReadOnlyList<(IPanel Panel, ICatalog Catalog, CatalogPath Path)> Recent { get; private set; } = [];
 
-    public void Update(IPanel panel, ICatalog catalog, string path)
+    public void Update(IPanel panel, ICatalog catalog, CatalogPath path)
     {
         if (Recent.Contains((panel, catalog, path)))
             return;

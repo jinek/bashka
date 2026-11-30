@@ -1,4 +1,3 @@
-using Bashka.Helpers;
 using Bashka.Plugins.Archives.Bsdtar.Scripts;
 using Bashka.Plugins.Core.Abstract;
 using Bashka.Plugins.Core.Abstract.Data;
@@ -56,7 +55,7 @@ public class ExtractBsdtarArchiveCommand()
         {
             foreach (FileEntry entry in entries)
                 catalog.ShellSession.ExecuteNonQuery(new BsdtarExtractToDirectoryShellMultiScript(
-                    BashkaHelpers.PathJoin(catalog.CurrentPath!, entry.Name),
+                    entry.FullPath,
                     destinationCatalog.CurrentPath!,
                     string.Empty));
         });

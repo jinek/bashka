@@ -39,7 +39,7 @@ public abstract class CopyOrMoveCommandBase : CatalogCommand<ShellCatalog, FileE
     /// </summary>
     protected override bool SupportsMultipleEntries => ToAnotherPanel;
 
-    protected abstract ShellMultiScript CreateScript(string sourcePath, string destinationPath);
+    protected abstract ShellMultiScript CreateScript(CatalogPath sourcePath, CatalogPath destinationPath);
 
     public override bool CanExecute(CommandExecutionContext context)
     {
@@ -86,13 +86,11 @@ public abstract class CopyOrMoveCommandBase : CatalogCommand<ShellCatalog, FileE
         {
             foreach (FileEntry entry in entries)
             {
-                string sourcePath = entry.FullPath;
-                string destinationPath =
-                    BashkaHelpers.PathJoin(destinationCatalog.CurrentPath!, singleFileName ?? entry.Name);
+                CatalogPath destinationPath = destinationCatalog.CurrentPath! / (singleFileName ?? entry.Name);
 
                 ((ShellCatalog)innerContext.Catalog!)
                     .ShellSession
-                    .ExecuteNonQuery(CreateScript(sourcePath, destinationPath));
+                    .ExecuteNonQuery(CreateScript(entry.FullPath, destinationPath));
             }
         });
 
@@ -108,7 +106,7 @@ public abstract class CopyOrMoveCommandBase : CatalogCommand<ShellCatalog, FileE
         if (singleFileName == null)
             return;
 
-        Entry? newEntry = destinationCatalog.Children.SingleOrDefault(child => child.Path == singleFileName);
+        Entry? newEntry = destinationCatalog.Children.SingleOrDefault(child => child.Path == (CatalogPath)singleFileName);
         if (newEntry == null) throw new UserErrorException("File was removed after this command");
 
         destinationPanel.SelectedEntry = newEntry;

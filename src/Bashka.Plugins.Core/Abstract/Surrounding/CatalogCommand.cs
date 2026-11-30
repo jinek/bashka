@@ -50,8 +50,7 @@ public abstract class CatalogCommand<TCatalog, TEntry> : IRegexCommand, IFunctio
         if (entry.IsDirectory && !Directory || !entry.IsDirectory && !File)
             return false;
 
-        string entryPath = entry.Path;
-        return Regexp == null || ((IRegexCommand)this).DoesRegexMatch(entryPath);
+        return Regexp == null || ((IRegexCommand)this).DoesRegexMatch(entry.Path.ToString());
     }
 
     public abstract Task ExecuteAsync(CatalogCommandContext<TCatalog, TEntry> context);

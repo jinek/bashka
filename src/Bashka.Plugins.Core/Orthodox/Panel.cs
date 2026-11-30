@@ -89,12 +89,12 @@ public class Panel : BaseObject, IPanel
             });
 
         this.WhenChanged(panel => panel.CurrentCatalog!.CurrentPath, (panel, _) => panel.CurrentCatalog)
-            .Where(catalog => catalog is { CurrentPath.Length: > 0 })
+            .Where(catalog => catalog is { CurrentPath.IsEmpty: false })
             .Subscribe(catalog =>
             {
                 recentLocations.Update(this, catalog!, catalog!.CurrentPath!);
                 if (catalog.TypeKey == _defaultCatalogTypeKey && IsOnDefaultConnection)
-                    SavedLocation = catalog.CurrentPath;
+                    SavedLocation = catalog.CurrentPath!.ToString();
             });
     }
 
@@ -127,7 +127,7 @@ public class Panel : BaseObject, IPanel
             .Where(location => location.Panel != this &&
                                location.Catalog.TypeKey == _defaultCatalogTypeKey &&
                                location.Panel.ShellConnection.IsEquivalentTo(ShellConnection))
-            .Select(location => ToRootEntry(location.Path, location.Path, location.Catalog))
+            .Select(location => ToRootEntry(location.Path, location.Path.ToString(), location.Catalog))
             .Concat(RootsCatalog.Children))
     ];
 
@@ -216,7 +216,7 @@ public class Panel : BaseObject, IPanel
 
     private async void InitializeCatalogs()
     {
-        await Task.WhenAll(RootsCatalog.NavigateAsync(ICatalog.RootsPath), OpenDefaultCatalogAsync());
+        await Task.WhenAll(RootsCatalog.NavigateAsync((CatalogPath)ICatalog.RootsPath), OpenDefaultCatalogAsync());
     }
 
     public async Task OpenDefaultCatalogAsync()
@@ -228,7 +228,7 @@ public class Panel : BaseObject, IPanel
         await catalog.NavigateAsync(IsOnDefaultConnection
                                     && BashkaHelpers.IsStartedByLauncher
                                     && (StartupLocation ?? SavedLocation) is { Length: > 0 } location
-            ? location
+            ? CatalogPath.Parse(location, catalog.PathStyle)
             : await catalog.ResolveCurrentPathAsync());
 
         Push(catalog);
