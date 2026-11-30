@@ -11,7 +11,8 @@ namespace Bashka.Plugins.Core.Abstract.Surrounding;
 
 public partial class RootsCatalog(
     Func<IEnumerable<Meta<ICatalog>>> catalogsFunction,
-    [KeyFilter(ICatalog.DefeaultCatalogTypeKey)] ICatalog defaultCatalog,
+    [KeyFilter(ICatalog.DefeaultCatalogTypeKey)]
+    ICatalog defaultCatalog,
     IUITaskFactory iuiTaskFactory,
     RootsSettings settings,
     OrthodoxCommanderSettings commanderSettings,
@@ -21,7 +22,7 @@ public partial class RootsCatalog(
     public const string FavoriteSection = "Desktop Entry";
     private const string EverythingPath = "everything";
     private const string UserFavoritesPath = "user favorites";
-    
+
     public static readonly string UserFavoritesLocation = Path.Combine(BashkaHelpers.DataDirectory, "Favorites");
 
     private readonly UITaskFactory _iuiTaskFactory = (UITaskFactory)iuiTaskFactory;
@@ -119,12 +120,12 @@ public partial class RootsCatalog(
             string path = BashkaHelpers.Normalize(url.LocalPath);
             yield return new FavoriteEntry
             {
-                Path = path, 
-                Name = link["Name"] is { Length: > 0 } name ? name : path, 
+                Path = path,
+                Name = link["Name"] is { Length: > 0 } name ? name : path,
                 Size = -1,
-                TimeStamp = DateTime.Now, 
-                IsDirectory = true, 
-                ParentCatalog = defaultCatalog, 
+                TimeStamp = DateTime.Now,
+                IsDirectory = true,
+                ParentCatalog = defaultCatalog,
                 LinkFile = file
             };
         }
@@ -134,10 +135,10 @@ public partial class RootsCatalog(
     {
         return new Entry
         {
-            Path = path, 
-            Name = name, 
-            Size = -1, 
-            TimeStamp = DateTime.Now, 
+            Path = path,
+            Name = name,
+            Size = -1,
+            TimeStamp = DateTime.Now,
             IsDirectory = true,
             ParentCatalog = catalog
         };

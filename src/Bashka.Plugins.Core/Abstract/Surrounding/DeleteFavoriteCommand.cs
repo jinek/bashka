@@ -19,11 +19,11 @@ public sealed class DeleteFavoriteCommand(IDialogProvider dialogProvider, Worker
         if (!confirmed) return;
 
         await workerTaskFactory.StartNewWorkerTask((_, _, _) =>
-        {
-            foreach (FavoriteEntry entry in entries)
-                System.IO.File.Delete(entry.LinkFile);
-            return Task.CompletedTask;
-        }, $"Removing {what} from favorites");
+            {
+                foreach (FavoriteEntry entry in entries)
+                    System.IO.File.Delete(entry.LinkFile);
+                return Task.CompletedTask;
+            }, $"Removing {what} from favorites");
 
         CommandExecutionContext executionContext = context.CommandExecutionContext;
         await Task.WhenAll(executionContext.Catalog!.NavigateAsync(string.Empty),

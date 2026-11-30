@@ -20,9 +20,9 @@ public class Panel : BaseObject, IPanel
 {
     private readonly Stack<(ICatalog, int)> _catalogStack = new();
     private readonly IIndex<string, ICatalog> _catalogsFactory;
-    private readonly RecentLocations _recentLocations;
     private readonly ICommandSelector _commandSelector;
     private readonly bool _isLeft = OrthodoxCommander.CreatingLeftPanel.CurrentValue;
+    private readonly RecentLocations _recentLocations;
     private readonly OrthodoxCommanderSettings _settings;
     private readonly OrthodoxCommanderState _state;
     private string? _defaultCatalogTypeKey;
@@ -131,20 +131,6 @@ public class Panel : BaseObject, IPanel
             .Concat(RootsCatalog.Children))
     ];
 
-    private void RaiseRootsChanged()
-    {
-        // the combo box restores its selection after the list is replaced, it is not a choice of the user
-        _isRootsUpdating = true;
-        try
-        {
-            OnPropertyChanged(nameof(Roots));
-        }
-        finally
-        {
-            _isRootsUpdating = false;
-        }
-    }
-
     public void Push(ICatalog catalog)
     {
         _catalogStack.Push((catalog, SelectedIndex)); // SelectedIndex - index in previous catalog
@@ -212,6 +198,20 @@ public class Panel : BaseObject, IPanel
     public void QuickSearchNext()
     {
         JumpToMatch(SelectedIndex + 1, true);
+    }
+
+    private void RaiseRootsChanged()
+    {
+        // the combo box restores its selection after the list is replaced, it is not a choice of the user
+        _isRootsUpdating = true;
+        try
+        {
+            OnPropertyChanged(nameof(Roots));
+        }
+        finally
+        {
+            _isRootsUpdating = false;
+        }
     }
 
     private async void InitializeCatalogs()

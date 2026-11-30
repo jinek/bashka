@@ -15,19 +15,20 @@ namespace Bashka.Tests.E2E;
 [TestFixture]
 public class FavoritesTests : BashkaAppTestBase
 {
+    [TearDown]
+    public void DeleteFavorites()
+    {
+        TestDataDirectory.DeleteSettings();
+        if (Directory.Exists(RootsCatalog.UserFavoritesLocation))
+            Directory.Delete(RootsCatalog.UserFavoritesLocation, true);
+    }
+
     private static string Sandbox => Path.Combine(TestContext.CurrentContext.TestDirectory, "E2ESandbox");
 
     private static string First =>
         Path.Combine(TestContext.CurrentContext.TestDirectory, "CurrentRowSandbox", "first");
 
     private static OrthodoxCommander Commander => MainWindow.Scope.Resolve<OrthodoxCommander>();
-
-    [TearDown]
-    public void DeleteFavorites()
-    {
-        TestDataDirectory.DeleteSettings();
-        if (Directory.Exists(RootsCatalog.UserFavoritesLocation)) Directory.Delete(RootsCatalog.UserFavoritesLocation, true);
-    }
 
     protected override AppBuilder CreateAppBuilder()
     {
@@ -108,7 +109,8 @@ public class FavoritesTests : BashkaAppTestBase
         await UITest.WaitNoText("Processing");
         Assert.That(Commander.LeftPanel!.CurrentCatalog!.CurrentPath, Is.EqualTo("/tmp"),
             "The chosen root is entered again");
-        Assert.That(Commander.RightPanel!.Roots.ToArray() is [{ Path: "/tmp" }, FavoriteEntry { Name: "Root" }, ..], Is.True,
+        Assert.That(Commander.RightPanel!.Roots.ToArray() is [{ Path: "/tmp" }, FavoriteEntry { Name: "Root" }, ..],
+            Is.True,
             "A panel is listed not only by its current location");
     }
 

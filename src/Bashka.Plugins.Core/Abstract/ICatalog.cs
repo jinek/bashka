@@ -7,14 +7,17 @@ namespace Bashka.Plugins.Core.Abstract;
 public interface ICatalog : ITypeKeyedObject, INotifyPropertyChanged
 {
     const string RootCatalogKey = "root_catalog";
+
     /// <summary>
     ///     Path of the roots catalog with the roots of the drop-down
     /// </summary>
     const string RootsPath = "roots";
+
     const string DefeaultCatalogTypeKey = "default_catalog_type";
     const string SettingsCatalogKey = "settings_catalog";
 
     const string NameMetadataKey = "CatalogName";
+
     /// <summary>
     ///     How many children of a catalog are listed in roots: 0 lists the catalog itself by its name, negative hides it
     /// </summary>
