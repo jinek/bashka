@@ -27,7 +27,7 @@ public class FavoritesTests : BashkaAppTestBase
     public void DeleteFavorites()
     {
         TestDataDirectory.DeleteSettings();
-        if (Directory.Exists(RootsCatalog.FavoritesDirectory)) Directory.Delete(RootsCatalog.FavoritesDirectory, true);
+        if (Directory.Exists(RootsCatalog.UserFavoritesLocation)) Directory.Delete(RootsCatalog.UserFavoritesLocation, true);
     }
 
     protected override AppBuilder CreateAppBuilder()
@@ -35,8 +35,8 @@ public class FavoritesTests : BashkaAppTestBase
         AppBuilder builder = base.CreateAppBuilder();
         Directory.CreateDirectory(Path.GetDirectoryName(Settings.StateFilePath)!);
         DeleteFavorites();
-        Directory.CreateDirectory(RootsCatalog.FavoritesDirectory);
-        File.WriteAllText(Path.Combine(RootsCatalog.FavoritesDirectory, "root.desktop"),
+        Directory.CreateDirectory(RootsCatalog.UserFavoritesLocation);
+        File.WriteAllText(Path.Combine(RootsCatalog.UserFavoritesLocation, "root.desktop"),
             "[Desktop Entry]\nType=Link\nName=Root\nURL=file:///\n");
         File.WriteAllText(Settings.StateFilePath,
             $"[OrthodoxCommander(state)]\nLeftPath = {First}\nRightPath = {Sandbox}\n");
@@ -70,7 +70,7 @@ public class FavoritesTests : BashkaAppTestBase
         await UITest.WaitBuffer(_ => LeftRoots().Count(entry => entry.Path == First) == 1 &&
                                      LeftRoots().Where(entry => entry.Path == First).OfType<FavoriteEntry>().Any(),
             "Added favorite is not shown once among roots");
-        Assert.That(Directory.GetFiles(RootsCatalog.FavoritesDirectory), Has.Length.EqualTo(2));
+        Assert.That(Directory.GetFiles(RootsCatalog.UserFavoritesLocation), Has.Length.EqualTo(2));
 
         // deleting from user favorites opened in the panel from everything
         await Dispatcher.UIThread.InvokeAsync(() =>
@@ -85,7 +85,7 @@ public class FavoritesTests : BashkaAppTestBase
         await UITest.KeyInput(Key.Enter);
         await UITest.WaitBuffer(_ => !LeftRoots().Where(entry => entry.Path == First).OfType<FavoriteEntry>().Any(),
             "Deleted favorite is still among roots");
-        Assert.That(Directory.GetFiles(RootsCatalog.FavoritesDirectory), Has.Length.EqualTo(1));
+        Assert.That(Directory.GetFiles(RootsCatalog.UserFavoritesLocation), Has.Length.EqualTo(1));
         Assert.That(LeftRoots().Count(entry => entry.Path == First), Is.EqualTo(1),
             "Pre-saved location is kept after the favorite is deleted");
 

@@ -32,11 +32,11 @@ public class AddFavoriteCommand(WorkerTaskFactory workerTaskFactory)
         await workerTaskFactory.StartNewWorkerTask(async (cancellationToken, _, _) =>
         {
             string name = Path.GetFileName(path) is { Length: > 0 } directoryName ? directoryName : "root";
-            string file = Path.Combine(RootsCatalog.FavoritesDirectory, name + RootsCatalog.FavoriteExtension);
+            string file = Path.Combine(RootsCatalog.UserFavoritesLocation, name + RootsCatalog.FavoriteExtension);
             for (int index = 2; File.Exists(file); index++)
-                file = Path.Combine(RootsCatalog.FavoritesDirectory, $"{name} ({index}){RootsCatalog.FavoriteExtension}");
+                file = Path.Combine(RootsCatalog.UserFavoritesLocation, $"{name} ({index}){RootsCatalog.FavoriteExtension}");
 
-            Directory.CreateDirectory(RootsCatalog.FavoritesDirectory);
+            Directory.CreateDirectory(RootsCatalog.UserFavoritesLocation);
             await File.WriteAllTextAsync(file, $"""
                                                 [{RootsCatalog.FavoriteSection}]
                                                 Type=Link

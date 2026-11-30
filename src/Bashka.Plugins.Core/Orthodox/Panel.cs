@@ -123,11 +123,11 @@ public class Panel : BaseObject, IPanel
 
     public IEnumerable<Entry> Roots =>
     [
-        .. Merge(_recentLocations.Recent
+        .. MergeByPathAndCatalogType(_recentLocations.Recent
             .Where(location => location.Panel != this &&
                                location.Catalog.TypeKey == _defaultCatalogTypeKey &&
                                location.Panel.ShellConnection.IsEquivalentTo(ShellConnection))
-            .Select(location => DirectoryEntry(location.Path, location.Path, location.Catalog))
+            .Select(location => ToRootEntry(location.Path, location.Path, location.Catalog))
             .Concat(RootsCatalog.Children))
     ];
 
