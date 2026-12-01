@@ -92,7 +92,7 @@ public class RemoteConnectionTests : BashkaAppTestBase
     }
 
     [Test]
-    public async Task RemoteFileIsEditedInLocalCopyWhichIsUploadedWhenChanged()
+    public async Task RemoteFileIsEditedInLocalCopyWhichIsUploadedWhenSaved()
     {
         if (!File.Exists("/usr/bin/nano")) Assert.Ignore("nano is required for this scenario.");
         await UITest.WaitNoText("Processing");
@@ -124,11 +124,25 @@ public class RemoteConnectionTests : BashkaAppTestBase
             Assert.That(await File.ReadAllTextAsync(notes), Is.EqualTo("edited first line\n\nthird line\n"));
             Assert.That(Directory.Exists(copy), Is.False, "uploaded copy is deleted");
 
+            await UITest.WaitNoText("GNU nano");
             execution = await Execute(edit, catalog, "notes with spaces.txt");
             await UITest.WaitText("GNU nano");
+            await File.WriteAllTextAsync(notes, "changed on the server\n");
             await UITest.KeyInput(Key.X, RawInputModifiers.Control);
             await execution.WaitAsync(Timeout);
-            Assert.That(TemporaryCopies(), Is.EquivalentTo(copiesBefore), "unchanged copy is not uploaded and deleted");
+            Assert.That(await File.ReadAllTextAsync(notes), Is.EqualTo("changed on the server\n"),
+                "closing the editor without saving uploads nothing");
+            Assert.That(TemporaryCopies(), Is.EquivalentTo(copiesBefore), "not saved copy is deleted");
+
+            await UITest.WaitNoText("GNU nano");
+            execution = await Execute(edit, catalog, "notes with spaces.txt");
+            await UITest.WaitText("changed on the server");
+            await File.WriteAllTextAsync(notes, "changed again on the server\n");
+            await SaveAndExitNano();
+            await execution.WaitAsync(Timeout);
+            Assert.That(await File.ReadAllTextAsync(notes), Is.EqualTo("changed on the server\n"),
+                "saving without changes overwrites changes made on the server meanwhile");
+            Assert.That(TemporaryCopies(), Is.EquivalentTo(copiesBefore), "uploaded copy is deleted");
 
             await UITest.WaitNoText("GNU nano");
             Assert.That(Assert.ThrowsAsync<UserErrorException>(async () =>
@@ -326,7 +340,7 @@ public class RemoteConnectionTests : BashkaAppTestBase
 
     private static string[] TemporaryCopies()
     {
-        return Directory.GetDirectories(Path.GetTempPath(), "Bashka.*")
+        return Directory.GetDirectories(Path.GetTempPath(), BashkaHelpers.TemporaryDirectoryPrefix + "*")
             .Where(directory => !Path.GetFileName(directory).StartsWith("Bashka.Remote.", StringComparison.Ordinal))
             .ToArray();
     }

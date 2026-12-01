@@ -3,6 +3,7 @@ using Bashka.Plugins.Core.Abstract.Surrounding;
 using Bashka.Plugins.Core.Dialog.Abstract;
 using Bashka.Plugins.Core.Dialog.Basic;
 using Bashka.Plugins.Core.FunctionKeys;
+using Bashka.Plugins.Core.Worker.Schedulers;
 using Bashka.Plugins.Foundation.ShellInteraction;
 using Bashka.Plugins.Foundation.ShellInteraction.Scripting.Scripts;
 
@@ -11,10 +12,13 @@ namespace Bashka.Plugins.Foundation.FileSystem;
 public class DeleteDirOrFileCommand : CatalogCommand<ShellCatalog, FileEntry>, IFunctionBarCatalogCommand
 {
     private readonly IDialogProvider _dialogProvider;
+    private readonly WorkerTaskFactory _workerTaskFactory;
 
-    public DeleteDirOrFileCommand(IDialogProvider dialogProvider) : base(null, true, true)
+    public DeleteDirOrFileCommand(IDialogProvider dialogProvider, WorkerTaskFactory workerTaskFactory)
+        : base(null, true, true)
     {
         _dialogProvider = dialogProvider;
+        _workerTaskFactory = workerTaskFactory;
     }
 
     protected override bool SupportsMultipleEntries => true;
@@ -31,13 +35,27 @@ public class DeleteDirOrFileCommand : CatalogCommand<ShellCatalog, FileEntry>, I
         if (!result)
             return;
 
-        foreach (FileEntry entry in entries)
+        var deleted = new List<FileEntry>();
+        try
         {
-            ((ShellCatalog)entry.ParentCatalog)
-                .ShellSession
-                .ExecuteNonQuery(
-                    new DeleteFileOrDirShellMultiScript(entry.IsDirectory, entry.FullPath));
-            entry.MarkDeleted(); // todo: MarkDeleted seems too much concept. Better replace this entry with special DeletedEntry
+            await _workerTaskFactory.StartNewWorkerTask((_, _, _) =>
+            {
+                foreach (FileEntry entry in entries)
+                {
+                    ((ShellCatalog)entry.ParentCatalog)
+                        .ShellSession
+                        .ExecuteNonQuery(
+                            new DeleteFileOrDirShellMultiScript(entry.IsDirectory, entry.FullPath));
+                    deleted.Add(entry);
+                }
+
+                return Task.CompletedTask;
+            }, $"Deleting {what}");
+        }
+        finally
+        {
+            foreach (FileEntry entry in deleted)
+                entry.MarkDeleted(); // todo: MarkDeleted seems too much concept. Better replace this entry with special DeletedEntry
         }
     }
 }

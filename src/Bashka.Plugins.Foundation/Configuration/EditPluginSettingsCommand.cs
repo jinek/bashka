@@ -17,7 +17,7 @@ public class EditPluginSettingsCommand(IIndex<string, ICommand> commands)
     public override async Task ExecuteAsync(CatalogCommandContext<SettingsCatalog, PluginSettingsEntry> context)
     {
         PluginSettingsEntry entry = context.SingleEntry;
-        DirectoryInfo tempDirectory = System.IO.Directory.CreateTempSubdirectory("Bashka.");
+        DirectoryInfo tempDirectory = System.IO.Directory.CreateTempSubdirectory(BashkaHelpers.TemporaryDirectoryPrefix);
         try
         {
             string path = Path.Combine(tempDirectory.FullName, entry.File.ResourceName);

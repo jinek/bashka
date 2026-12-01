@@ -2,6 +2,8 @@ namespace Bashka.Helpers;
 
 public static class BashkaHelpers
 {
+    public const string TemporaryDirectoryPrefix = "Bashka.";
+
     /// <summary>
     ///     Directory of user data: settings, state, favorites, connections.
     ///     Builds made outside CI keep it next to the binaries
