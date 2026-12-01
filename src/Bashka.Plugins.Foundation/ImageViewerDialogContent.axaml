@@ -1,0 +1,21 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:foundation="clr-namespace:Bashka.Plugins.Foundation">
+    <DataTemplate DataType="{x:Type foundation:ImageViewerDialogContent}"
+                  x:Key="{x:Type foundation:ImageViewerDialogContent}">
+        <Border Focusable="True"
+                Background="Transparent">
+            <Border.KeyBindings>
+                <KeyBinding Gesture="Left"
+                            Command="{Binding PreviousCommand}" />
+                <KeyBinding Gesture="Right"
+                            Command="{Binding NextCommand}" />
+            </Border.KeyBindings>
+            <Interaction.Behaviors>
+                <FocusOnAttachedToVisualTreeBehavior />
+            </Interaction.Behaviors>
+            <Image Source="{Binding Bitmap}"
+                   Stretch="Uniform" />
+        </Border>
+    </DataTemplate>
+</ResourceDictionary>

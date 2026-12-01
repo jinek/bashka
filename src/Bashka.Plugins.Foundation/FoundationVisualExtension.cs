@@ -15,6 +15,7 @@ public class FoundationVisualExtension : VisualExtension
         "avares://Bashka.Plugins.Foundation/TestDialog.axaml",
         "avares://Bashka.Plugins.Foundation/AboutDialogContent.axaml",
         "avares://Bashka.Plugins.Foundation/TextViewerDialogContent.axaml",
+        "avares://Bashka.Plugins.Foundation/ImageViewerDialogContent.axaml",
         "avares://Bashka.Plugins.Foundation/TerminalDialogContent.axaml"
     ];
 }

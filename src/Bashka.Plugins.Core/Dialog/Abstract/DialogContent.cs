@@ -11,7 +11,7 @@ public class DialogContent<TResult> : BaseObject, IDialogContent<TResult>
     }
 
     public event Action<TResult>? OnClose;
-    public string Title { get; }
+    public string Title { get; protected set; }
     public IReadOnlyList<string> Classes { get; protected set; }
 
     protected virtual void RaiseClose(TResult result)
