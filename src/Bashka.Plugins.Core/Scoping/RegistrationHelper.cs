@@ -65,6 +65,19 @@ public static class RegistrationHelper
             .Keyed<ICommand>(ICommand.EnterCommandKey);
     }
 
+    /// <summary>
+    ///     <paramref name="shellConnection" /> is of the type registered by
+    ///     <see cref="IShellConnection.DefaultShellConnectionKey" />: it works with the system Bashka runs on, so local paths
+    ///     like favorites and saved locations apply to it
+    /// </summary>
+    public static bool IsDefaultShellConnection(this IComponentContext context, IShellConnection shellConnection)
+    {
+        return context.ComponentRegistry.TryGetServiceRegistration(
+                   new KeyedService(IShellConnection.DefaultShellConnectionKey, typeof(IShellConnection)),
+                   out ServiceRegistration registration) &&
+               registration.Registration.Activator.LimitType == shellConnection.GetType();
+    }
+
     public static IRegistrationBuilder<TLimit, TActivatorData, TRegistrationStyle>
         InstancePerHierarchy<TLimit, TActivatorData, TRegistrationStyle>(
             this IRegistrationBuilder<TLimit, TActivatorData, TRegistrationStyle> builder)

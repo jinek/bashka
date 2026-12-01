@@ -1,6 +1,7 @@
 using Bashka.Helpers;
 using Bashka.Plugins.Core.Abstract;
 using Bashka.Plugins.Core.Abstract.Data;
+using Bashka.Plugins.Core.Abstract.Surrounding;
 using Bashka.Plugins.Core.Scoping;
 using Bashka.Plugins.Foundation.FileSystem;
 
@@ -57,9 +58,21 @@ public class ConnectionsCatalog : FileSystemCatalog
             !fileEntry.Name.EndsWith(".ini", StringComparison.OrdinalIgnoreCase))
             return null;
 
-        SshConnectionSettings settings = SshConnectionSettings.Load(fileEntry.FullPath.ToString());
+        string filePath = fileEntry.FullPath.ToString();
+        string extension;
+        try
+        {
+            SshConnectionSettings settings = SshConnectionSettings.Load(filePath);
+            extension = $"{settings.Host}:{settings.Port}";
+        }
+        catch (UserErrorException)
+        {
+            // the problem is shown when connecting
+            extension = "not configured";
+        }
+
         return new SwitchConnectionEntry(fileEntry, this,
-            () => new SshShellConnection(SshConnectionSettings.Load(fileEntry.FullPath.ToString()).ToConnectionInfo()),
-            string.IsNullOrWhiteSpace(settings.Host) ? string.Empty : $"{settings.Host}:{settings.Port}");
+            cancellationToken => new SshShellConnection(SshConnectionSettings.Load(filePath), cancellationToken),
+            extension);
     }
 }

@@ -10,7 +10,8 @@ public sealed class SwitchConnectionEntry : FileEntry
     private readonly string _extension = string.Empty;
 
     [SetsRequiredMembers]
-    public SwitchConnectionEntry(string name, ICatalog catalog, Func<IShellConnection> connectionFactory)
+    public SwitchConnectionEntry(string name, ICatalog catalog,
+        Func<CancellationToken, IShellConnection> connectionFactory)
     {
         Path = CatalogPath.Empty;
         FullPath = CatalogPath.Empty;
@@ -22,8 +23,8 @@ public sealed class SwitchConnectionEntry : FileEntry
     }
 
     [SetsRequiredMembers]
-    public SwitchConnectionEntry(FileEntry fileEntry, ICatalog catalog, Func<IShellConnection> connectionFactory,
-        string extension)
+    public SwitchConnectionEntry(FileEntry fileEntry, ICatalog catalog,
+        Func<CancellationToken, IShellConnection> connectionFactory, string extension)
         : this(System.IO.Path.GetFileNameWithoutExtension(fileEntry.Name), catalog, connectionFactory)
     {
         Path = fileEntry.Path;
@@ -37,5 +38,6 @@ public sealed class SwitchConnectionEntry : FileEntry
 
     public override string DisplayName => FormatDisplayName(Name);
     public override string Extension => _extension;
-    public Func<IShellConnection> ConnectionFactory { get; }
+    
+    public Func<CancellationToken, IShellConnection> ConnectionFactory { get; }
 }

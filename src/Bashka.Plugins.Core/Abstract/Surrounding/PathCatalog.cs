@@ -49,14 +49,11 @@ public abstract class PathCatalog : BaseObject, ICatalog
 
     private async Task ChangePathAndPreloadAsync(CatalogPath newPath)
     {
-        await EnsureCurrentPathLoaded();
+        // failure of the previous loading was thrown to its navigation already, the catalog must stay navigable
+        await _currentPathLoadingTask.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing |
+                                                     ConfigureAwaitOptions.ContinueOnCapturedContext);
         CurrentPath = newPath;
         RaiseCurrentPathChanged();
-        await EnsureCurrentPathLoaded();
-    }
-
-    private async Task EnsureCurrentPathLoaded()
-    {
         await _currentPathLoadingTask;
     }
 
