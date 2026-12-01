@@ -153,6 +153,7 @@ internal sealed class SshShellConnection : IShellConnection, IDisposable
         }
 
         // a broken connection is only reported, the stream would wait for the output forever
+        // ReSharper disable once AccessToDisposedClosure I guess it throws
         shellStream.ErrorOccurred += (_, _) => shellStream.Dispose();
 
         // the login shell prints the message of the day before it reads commands
