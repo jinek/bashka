@@ -1,3 +1,5 @@
+//DUPFINDER_ignore
+
 using Autofac;
 using Avalonia.Input;
 using Avalonia.Threading;
