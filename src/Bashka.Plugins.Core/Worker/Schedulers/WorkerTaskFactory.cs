@@ -19,7 +19,7 @@ public class WorkerTaskFactory(
     internal static ThreadLocal<TaskFactory?> InternalCurrentUITaskFactory { get; } = new();
 
     public static CancellationToken CurrentCancellationToken =>
-        (CancellationToken)InternalCurrentCancellationToken.Value!;
+        InternalCurrentCancellationToken.Value ?? CancellationToken.None;
 
     public static IProgress<ProgressStatus> CurrentProgress => InternalCurrentProgress.Value!;
     public static TaskFactory CurrentUITaskFactory => InternalCurrentUITaskFactory.Value!;

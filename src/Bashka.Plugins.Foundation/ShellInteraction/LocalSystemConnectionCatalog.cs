@@ -18,7 +18,7 @@ public class LocalSystemConnectionCatalog(IShellConnection shellConnection) : Ba
             :
             [
                 new SwitchConnectionEntry("Reconnect to local system...", this,
-                    () => new LocalSystemShellConnection() /*todo: resolve by typekey and same in ssh?*/)
+                    _ => new LocalSystemShellConnection() /*todo: resolve by typekey and same in ssh?*/)
             ];
         return Task.CompletedTask;
     }

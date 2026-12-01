@@ -15,6 +15,11 @@ public class ShellExecuteCommand : CatalogCommand<ShellCatalog, FileEntry>
     {
         FileEntry entry = context.SingleEntry;
         var catalog = (ShellCatalog)entry.ParentCatalog;
+        // applications of a server have no display, they would wait for input of the shell instead
+        if (catalog.ShellSession.ShellConnection is not LocalSystemShellConnection)
+            throw new UserErrorException(
+                $"Files on {catalog.ShellSession.ShellConnection.Title} can't be opened, use View (F3) or Edit (F4)");
+
         catalog.ShellSession.ExecuteNonQuery(new ShellExecuteMultiScript(entry.Name));
         return Task.CompletedTask;
     }

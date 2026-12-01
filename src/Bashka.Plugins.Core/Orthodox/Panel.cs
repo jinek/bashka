@@ -2,7 +2,6 @@ using System.IO.Enumeration;
 using System.Reactive;
 using System.Reactive.Concurrency;
 using System.Reactive.Linq;
-using Autofac.Core;
 using Autofac.Features.Indexed;
 using Bashka.Helpers;
 using Bashka.Plugins.Core.Abstract;
@@ -112,11 +111,7 @@ public class Panel : BaseObject, IPanel
         }
     }
 
-    private bool IsOnDefaultConnection =>
-        LifetimeScope.ComponentRegistry.TryGetServiceRegistration(
-            new KeyedService(IShellConnection.DefaultShellConnectionKey, typeof(IShellConnection)),
-            out ServiceRegistration registration) &&
-        registration.Registration.Activator.LimitType == ShellConnection.GetType();
+    private bool IsOnDefaultConnection => LifetimeScope.IsDefaultShellConnection(ShellConnection);
 
     public IShellConnection ShellConnection { get; }
     public ICatalog RootsCatalog { get; }
@@ -179,15 +174,19 @@ public class Panel : BaseObject, IPanel
 
     public async void EntrySelected()
     {
-        await EnterAsync(SelectedEntry!, CurrentCatalog);
+        // nothing is selected while children are loading or after their loading failed
+        if (SelectedEntry != null)
+            await EnterAsync(SelectedEntry, CurrentCatalog);
     }
 
     public async Task EnterAsync(Entry entry, ICatalog? catalog)
     {
         var commandExecutionContext = new CommandExecutionContext([entry], catalog, this, Commander.Value, null);
-        ICommand command = _commandSelector.SelectCommands(commandExecutionContext)
-            .Last(); //the latest registered in IOC overrides previous ones
-        await command.ExecuteAsync(commandExecutionContext);
+        // e.g. a deleted entry can't be entered
+        ICommand? command = _commandSelector.SelectCommands(commandExecutionContext)
+            .LastOrDefault(); //the latest registered in IOC overrides previous ones
+        if (command != null)
+            await command.ExecuteAsync(commandExecutionContext);
     }
 
     public bool IsFocused { get; set; }

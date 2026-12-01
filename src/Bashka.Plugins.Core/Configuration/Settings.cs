@@ -115,7 +115,11 @@ public sealed class Settings
         }
     }
 
-    internal static IniData Read(string path)
+    /// <summary>
+    ///     Sections and keys are case-insensitive, a repeated key overrides the previous one, a missing file is empty
+    /// </summary>
+    /// <exception cref="IniParser.Exceptions.ParsingException">A line is neither a section nor a key with a value</exception>
+    public static IniData Read(string path)
     {
         return File.Exists(path) ? Parse(File.ReadAllText(path)) : new IniData();
     }

@@ -14,6 +14,7 @@ public partial class RootsCatalog(
     [KeyFilter(ICatalog.DefeaultCatalogTypeKey)]
     ICatalog defaultCatalog,
     IUITaskFactory iuiTaskFactory,
+    IShellConnection shellConnection,
     RootsSettings settings,
     OrthodoxCommanderSettings commanderSettings,
     OrthodoxCommanderState state) : PathCatalog, IRootsCatalog
@@ -27,6 +28,11 @@ public partial class RootsCatalog(
 
     private readonly UITaskFactory _iuiTaskFactory = (UITaskFactory)iuiTaskFactory;
     private (ICatalog Catalog, string Name, int RootsCount)[]? _catalogs;
+
+    /// <summary>
+    ///     Favorites and system directories are paths of the system Bashka runs on, a remote panel does not list them
+    /// </summary>
+    private bool IsOnDefaultConnection => LifetimeScope.IsDefaultShellConnection(shellConnection);
 
     //public override string Title => "Roots";
 
@@ -95,6 +101,8 @@ public partial class RootsCatalog(
     /// </summary>
     private IEnumerable<Entry> GetFavoritesAndSystemDirectories()
     {
+        if (!IsOnDefaultConnection) yield break;
+
         foreach (FavoriteEntry favorite in GetUserFavorites())
             yield return favorite;
 
@@ -108,7 +116,7 @@ public partial class RootsCatalog(
 
     private IEnumerable<FavoriteEntry> GetUserFavorites()
     {
-        if (!Directory.Exists(UserFavoritesLocation)) yield break;
+        if (!IsOnDefaultConnection || !Directory.Exists(UserFavoritesLocation)) yield break;
 
         foreach (string file in Directory.EnumerateFiles(UserFavoritesLocation, "*" + FavoriteExtension)
                      .Order(StringComparer.Ordinal))
