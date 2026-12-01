@@ -51,13 +51,13 @@ public class EditFileCommand(TextEditorSettings settings)
         try
         {
             await WorkerTaskFactory.StartNewWorkerTask(async (cancellationToken, _, _) =>
-            {
-                byte[] original = Read(entry.FullPath);
-                // a file which can't be read gives no output, editing nothing would replace it
-                if (original.Length == 0 && entry.Size > 0)
-                    throw new UserErrorException($"{entry.FullPath} on {title} can't be read");
-                await System.IO.File.WriteAllBytesAsync(copyPath, original, cancellationToken);
-            }, $"Downloading {entry.Name}");
+                {
+                    byte[] original = Read(entry.FullPath);
+                    // a file which can't be read gives no output, editing nothing would replace it
+                    if (original.Length == 0 && entry.Size > 0)
+                        throw new UserErrorException($"{entry.FullPath} on {title} can't be read");
+                    await System.IO.File.WriteAllBytesAsync(copyPath, original, cancellationToken);
+                }, $"Downloading {entry.Name}");
             DateTime downloadedAt = System.IO.File.GetLastWriteTimeUtc(copyPath);
 
             await catalog.ExecuteAsResidentAsync(directory.FullName, editor, copyPath, CancellationToken.None);
@@ -69,18 +69,20 @@ public class EditFileCommand(TextEditorSettings settings)
             byte[] edited = await System.IO.File.ReadAllBytesAsync(copyPath);
             keepCopy = true;
             await WorkerTaskFactory.StartNewWorkerTask((_, _, _) =>
-            {
-                ((IWriteStreamCatalog)catalog).WriteStream(entry.FullPath, new MemoryStream(edited, false));
-                // writing commands don't report failures, so the result is read back //todo: why?
-                if (!Read(entry.FullPath).AsSpan().SequenceEqual(edited))
-                    throw new UserErrorException($"{entry.FullPath} on {title} was not saved, it may be read-only.");
-                return Task.CompletedTask;
-            }, $"Uploading {entry.Name}");
+                {
+                    ((IWriteStreamCatalog)catalog).WriteStream(entry.FullPath, new MemoryStream(edited, false));
+                    // writing commands don't report failures, so the result is read back //todo: why?
+                    if (!Read(entry.FullPath).AsSpan().SequenceEqual(edited))
+                        throw new UserErrorException(
+                            $"{entry.FullPath} on {title} was not saved, it may be read-only.");
+                    return Task.CompletedTask;
+                }, $"Uploading {entry.Name}");
             keepCopy = false;
         }
         catch (UserErrorException exception) when (keepCopy)
         {
-            throw new UserErrorException($"{exception.Message}{Environment.NewLine}The edited copy is kept: {copyPath}");
+            throw new UserErrorException(
+                $"{exception.Message}{Environment.NewLine}The edited copy is kept: {copyPath}");
         }
         finally
         {

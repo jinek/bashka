@@ -9,7 +9,7 @@ using Renci.SshNet.Common;
 namespace Bashka.Plugins.Foundation.ShellInteraction;
 
 /// <summary>
-/// Warning! This is half AI-generated
+///     Warning! This is half AI-generated
 /// </summary>
 internal sealed class SshShellConnection : IShellConnection, IDisposable
 {

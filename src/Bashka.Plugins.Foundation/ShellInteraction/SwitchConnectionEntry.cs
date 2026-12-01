@@ -38,6 +38,6 @@ public sealed class SwitchConnectionEntry : FileEntry
 
     public override string DisplayName => FormatDisplayName(Name);
     public override string Extension => _extension;
-    
+
     public Func<CancellationToken, IShellConnection> ConnectionFactory { get; }
 }

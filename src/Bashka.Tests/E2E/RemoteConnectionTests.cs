@@ -37,6 +37,7 @@ public class RemoteConnectionTests : BashkaAppTestBase
             ("Refused", "[Connection]\nHost = 127.0.0.1\nPort = 1\nUsername = me\n", "127.0.0.1:1",
                 "Could not connect to 127.0.0.1:1")
         ];
+
         string ConnectionFile(string name)
         {
             return Path.Combine(ConnectionsCatalog.ConnectionsDirectory, prefix + name + ".ini");
@@ -356,7 +357,7 @@ public class RemoteConnectionTests : BashkaAppTestBase
 
     private static async Task<Task> Execute(ICommand command, ICatalog catalog, string name)
     {
-        Task execution = Task.CompletedTask;
+        var execution = Task.CompletedTask;
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
             Entry entry = catalog.Children.Single(child => child.Name == name);

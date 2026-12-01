@@ -39,18 +39,18 @@ public class DeleteDirOrFileCommand : CatalogCommand<ShellCatalog, FileEntry>, I
         try
         {
             await _workerTaskFactory.StartNewWorkerTask((_, _, _) =>
-            {
-                foreach (FileEntry entry in entries)
                 {
-                    ((ShellCatalog)entry.ParentCatalog)
-                        .ShellSession
-                        .ExecuteNonQuery(
-                            new DeleteFileOrDirShellMultiScript(entry.IsDirectory, entry.FullPath));
-                    deleted.Add(entry);
-                }
+                    foreach (FileEntry entry in entries)
+                    {
+                        ((ShellCatalog)entry.ParentCatalog)
+                            .ShellSession
+                            .ExecuteNonQuery(
+                                new DeleteFileOrDirShellMultiScript(entry.IsDirectory, entry.FullPath));
+                        deleted.Add(entry);
+                    }
 
-                return Task.CompletedTask;
-            }, $"Deleting {what}");
+                    return Task.CompletedTask;
+                }, $"Deleting {what}");
         }
         finally
         {

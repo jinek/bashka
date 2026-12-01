@@ -18,18 +18,6 @@ public class CoreVisualExtension : VisualExtension
         ConsoloniaPlatform.NotSupported += AnswerUnresolvedLineBrush;
     }
 
-    /// <summary>
-    ///     A panel removed from the window (e.g. by switching the connection) loses the dynamic resource of its border
-    ///     line brush while the render thread can still be drawing it, and Consolonia answers that request with a wrong
-    ///     type crashing the render loop
-    /// </summary>
-    private static void AnswerUnresolvedLineBrush(NotSupportedRequest request)
-    {
-        if (request.ErrorCode == NotSupportedRequestCode.ExtractColorFromPenNotSupported &&
-            request.Information.OfType<IPen>().Any(pen => pen.Brush is LineBrush { Brush: null }))
-            request.SetHandled(Brushes.Transparent);
-    }
-
     protected override IEnumerable<string> StyleUris =>
     [
         "avares://Bashka.Plugins.Core/Worker/ProgressUI/ProgressDialogStyle.axaml"
@@ -44,6 +32,18 @@ public class CoreVisualExtension : VisualExtension
         "avares://Bashka.Plugins.Core/Dialog/Basic/ApplicationErrorDialogContent.axaml",
         "avares://Bashka.Plugins.Core/Worker/ProgressUI/ProgressDialog.axaml"
     ];
+
+    /// <summary>
+    ///     A panel removed from the window (e.g. by switching the connection) loses the dynamic resource of its border
+    ///     line brush while the render thread can still be drawing it, and Consolonia answers that request with a wrong
+    ///     type crashing the render loop
+    /// </summary>
+    private static void AnswerUnresolvedLineBrush(NotSupportedRequest request)
+    {
+        if (request.ErrorCode == NotSupportedRequestCode.ExtractColorFromPenNotSupported &&
+            request.Information.OfType<IPen>().Any(pen => pen.Brush is LineBrush { Brush: null }))
+            request.SetHandled(Brushes.Transparent);
+    }
 
     public override IEnumerable<IStyle> GetStyles()
     {
