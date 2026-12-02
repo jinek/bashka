@@ -73,6 +73,19 @@ internal sealed class SshShellConnection : IShellConnection, IDisposable
         }
     }
 
+    public string Title => _settings.Host + ":" + _settings.Port;
+    public byte MessageIdHitCount => 1;
+
+    public bool IsEquivalentTo(object another)
+    {
+        // a file of one user can be not accessible by another one, so they can't run commands for each other
+        return another is SshShellConnection anotherSshShellConnection
+               && string.Equals(anotherSshShellConnection._settings.Host, _settings.Host,
+                   StringComparison.OrdinalIgnoreCase)
+               && anotherSshShellConnection._settings.Port == _settings.Port
+               && anotherSshShellConnection._settings.Username == _settings.Username;
+    }
+
     /// <exception cref="UserErrorException">Connection failed or the file can't be opened</exception>
     public Stream OpenRead(string path)
     {
@@ -99,19 +112,6 @@ internal sealed class SshShellConnection : IShellConnection, IDisposable
         {
             throw new UserErrorException($"Could not read {path} on {Title}: {exception.Message}");
         }
-    }
-
-    public string Title => _settings.Host + ":" + _settings.Port;
-    public byte MessageIdHitCount => 1;
-
-    public bool IsEquivalentTo(object another)
-    {
-        // a file of one user can be not accessible by another one, so they can't run commands for each other
-        return another is SshShellConnection anotherSshShellConnection
-               && string.Equals(anotherSshShellConnection._settings.Host, _settings.Host,
-                   StringComparison.OrdinalIgnoreCase)
-               && anotherSshShellConnection._settings.Port == _settings.Port
-               && anotherSshShellConnection._settings.Username == _settings.Username;
     }
 
     private ShellStream OpenShell(CancellationToken cancellationToken)

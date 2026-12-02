@@ -24,6 +24,8 @@ public abstract class BashkaAppTestBase() : ConsoloniaAppTestBase<App>(new Pixel
 
     protected static IPanel LeftPanel => MainWindow.Scope.Resolve<OrthodoxCommander>().LeftPanel!;
 
+    protected virtual bool DrawsBitmaps => false;
+
     protected override AppBuilder CreateAppBuilder()
     {
         // panel locations are restored from the state, every test starts from the default ones
@@ -39,8 +41,6 @@ public abstract class BashkaAppTestBase() : ConsoloniaAppTestBase<App>(new Pixel
             .With<IPlatformSettings>(new ConsoloniaPlatformSettings { UnsafeInput = false, UnsafeRendering = false })
             .LogToException();
     }
-
-    protected virtual bool DrawsBitmaps => false;
 
     protected static bool HasColor(PixelBuffer buffer, Color color)
     {

@@ -15,18 +15,18 @@ namespace Bashka.Tests.E2E;
 [TestFixture]
 public class AudioPlayerTests : BashkaAppTestBase
 {
+    [TearDown]
+    public void RemovePlugin()
+    {
+        DevelopmentHost.PluginModule = null;
+    }
+
     protected override bool DrawsBitmaps => true;
 
     protected override AppBuilder CreateAppBuilder()
     {
         DevelopmentHost.PluginModule = new SilentPluginModule();
         return base.CreateAppBuilder();
-    }
-
-    [TearDown]
-    public void RemovePlugin()
-    {
-        DevelopmentHost.PluginModule = null;
     }
 
     [Test]
