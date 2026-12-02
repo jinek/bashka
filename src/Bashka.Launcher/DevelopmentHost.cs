@@ -8,7 +8,7 @@ namespace Bashka.Launcher;
 
 public static class DevelopmentHost
 {
-    internal static Module? PluginModule { get; private set; }
+    internal static Module? PluginModule { get; set; } //todo: remove static and pass to container somehow
 
     public static void Run(string[] args, Module? pluginModule = null)
     {

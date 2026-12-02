@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
+using Avalonia.Data;
 using Bashka.Plugins.Core.Dialog.Abstract;
 using Consolonia.Modal;
 
@@ -18,7 +19,7 @@ public class DialogProvider(Control parentControl) : IDialogProvider
         {
             Content = dialogContent,
             ContentTemplate = (IDataTemplate)findResource!,
-            Title = dialogContent.Title
+            [!ModalWindow.TitleProperty] = new Binding(nameof(IDialogContent<TResult>.Title)) { Source = dialogContent }
         };
 
         IReadOnlyList<string> classes = dialogContent.Classes;

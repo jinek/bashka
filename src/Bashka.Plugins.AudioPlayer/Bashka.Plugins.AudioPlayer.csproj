@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <IsPackable>true</IsPackable>
+        <PackageId>$(AssemblyName)</PackageId>
+        <PackageTags>bashka-plugin</PackageTags>
+        <Description>Plays audio files (mp3, ogg, opus, m4a, mp4, flac, wav, wma and more) with F3, showing their tags and cover art.</Description>
+        <UseAppHost>false</UseAppHost>
+        <EnableDynamicLoading>true</EnableDynamicLoading>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="SoundFlow" Version="1.4.2" />
+        <PackageReference Include="SoundFlow.Codecs.FFMpeg" Version="1.4.2" />
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\Bashka.Plugins\Bashka.Plugins.csproj" />
+        <ProjectReference Include="..\Bashka.Launcher\Bashka.Launcher.csproj" PrivateAssets="all" />
+    </ItemGroup>
+</Project>

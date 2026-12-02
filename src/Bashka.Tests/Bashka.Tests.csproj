@@ -15,6 +15,7 @@
 
     <ItemGroup>
       <ProjectReference Include="..\Bashka.Launcher\Bashka.Launcher.csproj" />
+      <ProjectReference Include="..\Bashka.Plugins.AudioPlayer\Bashka.Plugins.AudioPlayer.csproj" />
     </ItemGroup>
 
     <ItemGroup>

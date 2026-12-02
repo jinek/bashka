@@ -41,6 +41,7 @@ public sealed class FoundationModule : Module
         builder.RegisterFCommand<StreamReadTextCatalogCommand, IReadStreamCatalog>(FunctionPage.Default, FunctionKey.F3,
             "View");
         builder.RegisterFCommand<FileCatCommand, ShellCatalog>(FunctionPage.Default, FunctionKey.F3, "View");
+        builder.RegisterFCommand<ViewImageCommand, IReadStreamCatalog>(FunctionPage.Default, FunctionKey.F3, "View");
         builder.RegisterFCommand<ExitApplicationCommand, ICatalog>(FunctionPage.Default, FunctionKey.F10, "Exit");
         builder.RegisterFCommand<TouchFileCommand, ShellCatalog>(FunctionPage.Shift, FunctionKey.F4, "Touch");
         builder.RegisterFCommand<EditFileCommand, IPtyExecutor>(FunctionPage.Default, FunctionKey.F4, "Edit")

@@ -40,6 +40,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Bashka.Tool", "Bashka.Tool\
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Bundle", "Bundle", "{D08F2E64-D54D-4D98-AB96-3C5E147F0E85}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Bashka.Plugins.AudioPlayer", "Bashka.Plugins.AudioPlayer\Bashka.Plugins.AudioPlayer.csproj", "{8DFDF9DE-B4F7-4591-8468-8D5FA3A1CD4A}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -70,6 +72,10 @@ Global
 		{B7DC4BC0-F0AE-4E48-A904-81D687C57980}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{B7DC4BC0-F0AE-4E48-A904-81D687C57980}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{B7DC4BC0-F0AE-4E48-A904-81D687C57980}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8DFDF9DE-B4F7-4591-8468-8D5FA3A1CD4A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8DFDF9DE-B4F7-4591-8468-8D5FA3A1CD4A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8DFDF9DE-B4F7-4591-8468-8D5FA3A1CD4A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8DFDF9DE-B4F7-4591-8468-8D5FA3A1CD4A}.Release|Any CPU.Build.0 = Release|Any CPU
 		{896A62B7-C5D8-4C57-B5D9-A48DC380FD72}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{896A62B7-C5D8-4C57-B5D9-A48DC380FD72}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{896A62B7-C5D8-4C57-B5D9-A48DC380FD72}.Release|Any CPU.ActiveCfg = Release|Any CPU

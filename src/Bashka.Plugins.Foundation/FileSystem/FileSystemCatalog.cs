@@ -55,6 +55,14 @@ public class FileSystemCatalog : ShellCatalog, IReadStreamCatalog, IWriteStreamC
 
     public Stream ReadStream(CatalogPath fullPath)
     {
+        switch (ShellSession.ShellConnection)
+        {
+            case LocalSystemShellConnection:
+                return File.OpenRead(fullPath.ToString());
+            case SshShellConnection sshShellConnection:
+                return sshShellConnection.OpenRead(fullPath.ToString());
+        }
+
         string base64 = string.Concat(ShellSession
             .PrepareQuery(new ReadBase64ShellMultiScript(fullPath))
             .Select(line => line.Line));
