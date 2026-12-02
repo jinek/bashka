@@ -25,7 +25,6 @@ public sealed class AudioPlayerDialogContent : DialogContent, IDisposable
     private readonly SpectrumAnalyzer _spectrum;
     private readonly DispatcherTimer _timer;
 
-    /// <param name="provider">Owned and disposed by the player</param>
     public AudioPlayerDialogContent(string fileName, StreamDataProvider provider, SoundFormatInfo? info,
         AudioEngine engine)
         : base("Sound Preview", "centered", "min_size") //todo: introduce smart small size

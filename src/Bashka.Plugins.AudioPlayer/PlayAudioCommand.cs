@@ -42,6 +42,7 @@ public sealed class PlayAudioCommand(
                 info = SoundMetadataReader.Read(stream,
                     new ReadOptions { ReadAlbumArt = true, DurationAccuracy = DurationAccuracy.FastEstimate }).Value;
                 stream.Position = 0;
+                // ReSharper disable once AccessToDisposedClosure really annoying
                 provider = new StreamDataProvider(engine,
                     AudioPlayerDialogContent.SourceFormat(info?.ChannelCount, info?.SampleRate), stream);
             }
