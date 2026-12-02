@@ -6,7 +6,7 @@ using ReactiveUI;
 
 namespace Bashka.Plugins.Foundation;
 
-public class ImageViewerDialogContent : DialogContent, IDisposable
+public sealed class ImageViewerDialogContent : DialogContent, IDisposable
 {
     private readonly FileEntry[] _images;
     private readonly Func<FileEntry, Task<Bitmap>> _load;

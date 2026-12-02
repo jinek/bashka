@@ -2,12 +2,16 @@ using System.Reflection;
 using Autofac;
 using Avalonia;
 using Avalonia.Input;
+using Avalonia.Media;
+using Avalonia.Platform;
 using Avalonia.Threading;
 using Bashka.Launcher;
 using Bashka.Plugins.Core.Abstract;
 using Bashka.Plugins.Core.Configuration;
 using Bashka.Plugins.Core.Orthodox;
+using Consolonia;
 using Consolonia.Core.Drawing.PixelBufferImplementation;
+using Consolonia.Core.Infrastructure;
 using Consolonia.NUnit;
 using NUnit.Framework.Interfaces;
 
@@ -24,7 +28,25 @@ public abstract class BashkaAppTestBase() : ConsoloniaAppTestBase<App>(new Pixel
     {
         // panel locations are restored from the state, every test starts from the default ones
         if (File.Exists(Settings.StateFilePath)) File.Delete(Settings.StateFilePath);
-        return base.CreateAppBuilder();
+        if (!DrawsBitmaps) return base.CreateAppBuilder();
+
+        // as in DevelopmentHost, Skia must precede Consolonia to become its fallback for bitmaps
+        return AppBuilder.Configure<App>()
+            .UseSkia()
+            .UseConsole(UITest)
+            .UseConsolonia()
+            .UseConsoleColorMode(new RgbConsoleColorMode())
+            .With<IPlatformSettings>(new ConsoloniaPlatformSettings { UnsafeInput = false, UnsafeRendering = false })
+            .LogToException();
+    }
+
+    protected virtual bool DrawsBitmaps => false;
+
+    protected static bool HasColor(PixelBuffer buffer, Color color)
+    {
+        return Enumerable.Range(0, buffer.Width).Any(x => Enumerable.Range(0, buffer.Height).Any(y =>
+            buffer[(ushort)x, (ushort)y] is var pixel &&
+            (pixel.Background.Color == color || pixel.Foreground.Color == color)));
     }
 
     /// <summary>

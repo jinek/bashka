@@ -1,29 +1,13 @@
-using Avalonia;
 using Avalonia.Input;
 using Avalonia.Media;
-using Avalonia.Platform;
-using Bashka.Launcher;
 using Bashka.Tests.Helpers;
-using Consolonia;
-using Consolonia.Core.Infrastructure;
-using Consolonia.Core.Drawing.PixelBufferImplementation;
 
 namespace Bashka.Tests.E2E;
 
 [TestFixture]
 public class ImageViewerTests : BashkaAppTestBase
 {
-    protected override AppBuilder CreateAppBuilder()
-    {
-        base.CreateAppBuilder();
-        return AppBuilder.Configure<App>()
-            .UseSkia()
-            .UseConsole(UITest)
-            .UseConsolonia()
-            .UseConsoleColorMode(new RgbConsoleColorMode())
-            .With<IPlatformSettings>(new ConsoloniaPlatformSettings { UnsafeInput = false, UnsafeRendering = false })
-            .LogToException();
-    }
+    protected override bool DrawsBitmaps => true;
 
     [Test]
     public async Task ImagesAreViewedAndShifted()
@@ -57,12 +41,5 @@ public class ImageViewerTests : BashkaAppTestBase
         await UITest.WaitNoText(" blue.png ═");
         await UITest.WaitBuffer(_ => LeftPanel.SelectedEntry?.Name == "blue.png",
             "Panel does not point to the last viewed image");
-    }
-
-    private static bool HasColor(PixelBuffer buffer, Color color)
-    {
-        return Enumerable.Range(0, buffer.Width).Any(x => Enumerable.Range(0, buffer.Height).Any(y =>
-            buffer[(ushort)x, (ushort)y] is var pixel &&
-            (pixel.Background.Color == color || pixel.Foreground.Color == color)));
     }
 }

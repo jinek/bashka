@@ -12,13 +12,6 @@ public class ViewImageCommand(IDialogProvider dialogProvider, WorkerTaskFactory 
     : CatalogCommand<IReadStreamCatalog, FileEntry>(ImageFileSupport.SupportedExtensions, false, true),
         IFunctionBarCatalogCommand
 {
-    public const long MaxFileSize = 16 * 1024 * 1024;
-
-    protected override bool CanExecuteForEntry(Entry entry)
-    {
-        return base.CanExecuteForEntry(entry) && entry.Size <= MaxFileSize;
-    }
-
     public override async Task ExecuteAsync(CatalogCommandContext<IReadStreamCatalog, FileEntry> context)
     {
         FileEntry entry = context.SingleEntry;
@@ -31,8 +24,7 @@ public class ViewImageCommand(IDialogProvider dialogProvider, WorkerTaskFactory 
         await content.ShiftAsync(0);
         await dialogProvider.ShowDialogAsync(content);
 
-        if (panel != null)
-            panel.SelectedEntry = content.Entry;
+        panel?.SelectedEntry = content.Entry;
     }
 
     private async Task<Bitmap> LoadAsync(FileEntry entry)
@@ -41,7 +33,11 @@ public class ViewImageCommand(IDialogProvider dialogProvider, WorkerTaskFactory 
         await workerTaskFactory.StartNewWorkerTask((_, _, _) =>
         {
             using Stream stream = ((IReadStreamCatalog)entry.ParentCatalog).ReadStream(entry.FullPath);
-            bitmap = new Bitmap(stream);
+            // Skia takes the whole image into memory by a single read, while network streams return it in portions
+            using var image = new MemoryStream((int)entry.Size);
+            stream.CopyTo(image);
+            image.Position = 0;
+            bitmap = new Bitmap(image);
             return Task.CompletedTask;
         });
         return bitmap;

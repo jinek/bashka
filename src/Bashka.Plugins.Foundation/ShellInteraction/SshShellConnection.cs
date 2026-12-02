@@ -19,6 +19,7 @@ internal sealed class SshShellConnection : IShellConnection, IDisposable
     private readonly SshConnectionSettings _settings;
     private SshClient? _client;
     private bool _disposed;
+    private SftpClient? _sftpClient;
     private ShellStream? _shellStream;
 
     /// <exception cref="UserErrorException">Connection or authentication failed</exception>
@@ -41,6 +42,7 @@ internal sealed class SshShellConnection : IShellConnection, IDisposable
         _disposed = true;
         _shellStream?.Dispose();
         _client?.Dispose();
+        _sftpClient?.Dispose();
     }
 
     public IEnumerable<string> PrepareExecution(string command, string parameter)
@@ -68,6 +70,34 @@ internal sealed class SshShellConnection : IShellConnection, IDisposable
 
             if (cancellationToken.IsCancellationRequested)
                 throw new UserCancelException();
+        }
+    }
+
+    /// <exception cref="UserErrorException">Connection failed or the file can't be opened</exception>
+    public Stream OpenRead(string path)
+    {
+        SftpClient sftpClient;
+        lock (_lock)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            if (_sftpClient is not { IsConnected: true })
+            {
+                _sftpClient?.Dispose();
+                _sftpClient = null;
+                var client = new SftpClient(_settings.ToConnectionInfo()) { KeepAliveInterval = KeepAliveInterval };
+                _sftpClient = Connect(client, WorkerTaskFactory.CurrentCancellationToken);
+            }
+
+            sftpClient = _sftpClient;
+        }
+
+        try
+        {
+            return sftpClient.OpenRead(path);
+        }
+        catch (SshException exception)
+        {
+            throw new UserErrorException($"Could not read {path} on {Title}: {exception.Message}");
         }
     }
 
@@ -112,7 +142,12 @@ internal sealed class SshShellConnection : IShellConnection, IDisposable
 
     private SshClient Connect(CancellationToken cancellationToken)
     {
-        var client = new SshClient(_settings.ToConnectionInfo()) { KeepAliveInterval = KeepAliveInterval };
+        return Connect(new SshClient(_settings.ToConnectionInfo()) { KeepAliveInterval = KeepAliveInterval },
+            cancellationToken);
+    }
+
+    private TClient Connect<TClient>(TClient client, CancellationToken cancellationToken) where TClient : BaseClient
+    {
         try
         {
             client.ConnectAsync(cancellationToken).GetAwaiter().GetResult();

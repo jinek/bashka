@@ -1,0 +1,61 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:player="clr-namespace:Bashka.Plugins.AudioPlayer">
+    <DataTemplate DataType="{x:Type player:AudioPlayerDialogContent}"
+                  x:Key="{x:Type player:AudioPlayerDialogContent}">
+        <Grid Width="64">
+            <StackPanel Margin="1,0,1,-1"
+                        Spacing="1">
+                <Grid ColumnDefinitions="Auto,1,*">
+                    <Border Height="5"
+                            Width="8"
+                            BorderThickness="1"
+                            BorderBrush="{DynamicResource ThemeBorderBrush}">
+                        <Panel>
+                            <TextBlock Text="♫"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"
+                                       IsVisible="{Binding Cover, Converter={x:Static ObjectConverters.IsNull}}" />
+                            <Image Source="{Binding Cover}"
+                                   Stretch="Uniform" />
+                        </Panel>
+                    </Border>
+                    <StackPanel Grid.Column="2"
+                                VerticalAlignment="Center"
+                                Margin="0,1,0,0">
+                        <TextBlock Text="{Binding SongTitle}"
+                                   FontWeight="Bold"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Details}"
+                                   Foreground="{DynamicResource ThemeNoDisturbBrush}"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Artist}"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Album}"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Genre}"
+                                   TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </Grid>
+                <TextBlock Text="{Binding Spectrum}"
+                           HorizontalAlignment="Center"
+                           Foreground="{DynamicResource ThemeActionBackgroundBrush}" />
+                <Grid>
+                    <ProgressBar ShowProgressText="False"
+                                 Minimum="0"
+                                 Maximum="{Binding Duration}"
+                                 Value="{Binding Position}" />
+                    <TextBlock HorizontalAlignment="Center"
+                               Text="{Binding TimeText}" />
+                </Grid>
+                <Button HorizontalAlignment="Center"
+                        Content="{Binding PlayPauseText}"
+                        Command="{Binding TogglePlay}">
+                    <Interaction.Behaviors>
+                        <FocusOnAttachedToVisualTreeBehavior />
+                    </Interaction.Behaviors>
+                </Button>
+            </StackPanel>
+        </Grid>
+    </DataTemplate>
+</ResourceDictionary>
