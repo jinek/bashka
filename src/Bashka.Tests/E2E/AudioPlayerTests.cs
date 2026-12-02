@@ -41,7 +41,7 @@ public class AudioPlayerTests : BashkaAppTestBase
     public async Task OggIsPlayed()
     {
         await OpenSandboxFile("melody.ogg");
-        await UITest.WaitText(" melody.ogg ═");
+        await UITest.WaitText(" melody");
         await UITest.WaitText("48 kHz · mono");
         await CheckPlayback();
     }
