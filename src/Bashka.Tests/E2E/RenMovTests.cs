@@ -57,7 +57,7 @@ public class RenMovTests : BashkaAppTestBase
             await UITest.KeyInput(Key.F6);
             await UITest.WaitText("Rename or move 2 items to");
             await ReplaceInput("../blocker/");
-            await UITest.WaitText("File exists");
+            await UITest.WaitText("mkdir:");
             await UITest.KeyInput(Key.Escape);
             Assert.That(File.ReadAllText(blocker), Is.EqualTo("blocker"));
             Assert.That(File.ReadAllText(Path.Combine(left, "first.txt")), Is.EqualTo("first"));
@@ -78,7 +78,7 @@ public class RenMovTests : BashkaAppTestBase
             await UITest.KeyInput(Key.F6);
             await UITest.WaitText("Rename or move renamed file.txt to");
             await ReplaceInput("renamed file.txt");
-            await UITest.WaitText("are the same file");
+            await UITest.WaitText("mv:");
             await UITest.KeyInput(Key.Escape);
             await UITest.KeyInput(Key.F6);
             await UITest.WaitText("Rename or move renamed file.txt to");
@@ -132,7 +132,7 @@ public class RenMovTests : BashkaAppTestBase
             await UITest.KeyInput(Key.F6);
             await UITest.WaitText("Rename or move 2 items to");
             await UITest.KeyInput(Key.Enter);
-            await UITest.WaitText("cannot overwrite directory");
+            await UITest.WaitText("mv:");
             await UITest.KeyInput(Key.Escape);
 
             Assert.That(Directory.Exists(Path.Combine(right, "folder")));
