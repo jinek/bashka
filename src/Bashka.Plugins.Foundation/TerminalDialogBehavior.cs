@@ -10,13 +10,6 @@ namespace Bashka.Plugins.Foundation;
 [DoNotNotify]
 public sealed class TerminalDialogBehavior : Behavior<TerminalControl>
 {
-    static TerminalDialogBehavior()
-    {
-        // Consolonia's cmap maps every character to glyph 1; text must go through its shaper.
-        typeof(TerminalView).GetField("GlyphRunFastPathEnabled", BindingFlags.NonPublic | BindingFlags.Static)!
-            .SetValue(null, false);
-    }
-
     protected override void OnAttachedToVisualTree()
     {
         base.OnAttachedToVisualTree();
