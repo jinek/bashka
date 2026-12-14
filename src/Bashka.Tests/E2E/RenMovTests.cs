@@ -49,6 +49,18 @@ public class RenMovTests : BashkaAppTestBase
             await UITest.KeyInput(Key.Escape);
             await UITest.WaitNoText("Rename or move 2 items to");
             Assert.That(Directory.EnumerateFileSystemEntries(right), Is.Empty);
+
+            string blocker = Path.Combine(sandbox.FullName, "blocker");
+            await File.WriteAllTextAsync(blocker, "blocker");
+            await UITest.KeyInput(Key.F6);
+            await UITest.WaitText("Rename or move 2 items to");
+            await ReplaceInput("../blocker/");
+            await UITest.WaitText("File exists");
+            await UITest.KeyInput(Key.Escape);
+            Assert.That(File.ReadAllText(blocker), Is.EqualTo("blocker"));
+            Assert.That(File.ReadAllText(Path.Combine(left, "first.txt")), Is.EqualTo("first"));
+            Assert.That(Directory.Exists(Path.Combine(left, "folder")));
+
             await UITest.KeyInput(Key.F6);
             await UITest.WaitText("Rename or move 2 items to");
             await UITest.KeyInput(Key.Enter);
