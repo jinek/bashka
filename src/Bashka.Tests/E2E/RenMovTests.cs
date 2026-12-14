@@ -76,8 +76,9 @@ public class RenMovTests : BashkaAppTestBase
 
             await Dispatcher.UIThread.InvokeAsync(() =>
                 LeftPanel.SelectedRoot = LeftPanel.Roots.Single(entry => entry.Name == "everything"));
-            await UITest.WaitBuffer(_ => LeftPanel.CurrentCatalog?.Children.Any(entry => entry.Name == "File system") == true &&
-                                         LeftPanel.IsFocused,
+            await UITest.WaitBuffer(_ =>
+                    LeftPanel.CurrentCatalog?.Children.Any(entry => entry.Name == "File system") == true &&
+                    LeftPanel.IsFocused,
                 "Left panel did not open the catalog list");
             await UITest.KeyInput(Key.Tab);
             await UITest.KeyInput(Key.F6);
