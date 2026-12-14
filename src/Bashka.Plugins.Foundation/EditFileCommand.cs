@@ -49,7 +49,8 @@ public class EditFileCommand(TextEditorSettings settings)
         bool keepCopy = false;
         try
         {
-            await WorkerTaskFactory.StartNewWorkerTask(async (cancellationToken, _, _) =>
+            await WorkerTaskFactory.StartNewWorkerTask(
+                async (cancellationToken, _, _) =>
                 {
                     await System.IO.File.WriteAllBytesAsync(copyPath, Read(entry.FullPath), cancellationToken);
                 }, $"Downloading {entry.Name}");

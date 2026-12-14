@@ -86,18 +86,18 @@ public abstract class CopyOrMoveCommandBase : CatalogCommand<FileSystemCatalog, 
         try
         {
             await WorkerTaskFactory.StartNewWorkerTask((_, _, _) =>
-            {
-                if (intoDirectory)
-                    contextCatalog.ShellSession.ExecuteNonQuery(new MkdirMultiScript(destination));
-
-                foreach (FileEntry entry in entries)
                 {
-                    contextCatalog.ShellSession.ExecuteNonQuery(CreateScript(entry.FullPath, destination));
-                    done.Add(entry);
-                }
+                    if (intoDirectory)
+                        contextCatalog.ShellSession.ExecuteNonQuery(new MkdirMultiScript(destination));
 
-                return Task.CompletedTask;
-            }, $"{Verb} {what}");
+                    foreach (FileEntry entry in entries)
+                    {
+                        contextCatalog.ShellSession.ExecuteNonQuery(CreateScript(entry.FullPath, destination));
+                        done.Add(entry);
+                    }
+
+                    return Task.CompletedTask;
+                }, $"{Verb} {what}");
         }
         finally
         {

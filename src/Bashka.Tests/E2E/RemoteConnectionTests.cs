@@ -114,7 +114,8 @@ public class RemoteConnectionTests : BashkaAppTestBase
                     UnixFileMode.UserRead | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
             FileSystemCatalog catalog = await OpenLeftPanel(new LoopbackConnection(), directory);
             Assert.That(Assert.Throws<UserErrorException>(() => _ = new BashExecutor().PrepareScriptExecution(
-                    catalog.ShellSession.ShellConnection, "echo problem >&2; printf unterminated >&2; false").ToArray())!
+                        catalog.ShellSession.ShellConnection, "echo problem >&2; printf unterminated >&2; false")
+                    .ToArray())!
                 .Message, Is.EqualTo("problem" + Environment.NewLine + "unterminated"));
             var edit = scope.Resolve<EditFileCommand>();
 
