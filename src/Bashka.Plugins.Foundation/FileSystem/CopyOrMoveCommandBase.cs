@@ -108,13 +108,13 @@ public abstract class CopyOrMoveCommandBase : CatalogCommand<FileSystemCatalog, 
                 if (SourceIsGone)
                     entry.MarkMoved();
             }
-        }
 
-        CatalogPath newPath = intoDirectory ? destination / entries[0].Name : destination;
-        if (newPath.StartsWith(contextCatalog.CurrentPath!))
-            await ReloadPanelAsync(innerContext.Panel!, contextCatalog, newPath);
-        if (anotherCatalog != null)
-            await ReloadPanelAsync(innerContext.AnotherPanel!, anotherCatalog, newPath);
+            CatalogPath newPath = intoDirectory ? destination / entries[0].Name : destination;
+            if (newPath.StartsWith(contextCatalog.CurrentPath!))
+                await ReloadPanelAsync(innerContext.Panel!, contextCatalog, newPath);
+            if (anotherCatalog != null)
+                await ReloadPanelAsync(innerContext.AnotherPanel!, anotherCatalog, newPath);
+        }
     }
 
     /// <summary>
