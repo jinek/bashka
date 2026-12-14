@@ -115,7 +115,7 @@ public class RenMovTests : BashkaAppTestBase
             string right = sandbox.CreateSubdirectory("right").FullName;
             Directory.CreateDirectory(Path.Combine(left, "folder"));
             await File.WriteAllTextAsync(Path.Combine(left, "first.txt"), "first");
-            Directory.CreateDirectory(Path.Combine(right, "first.txt", "first.txt"));
+            Directory.CreateDirectory(Path.Combine(right, "first.txt"));
 
             await UITest.WaitNoText("Processing");
             IPanel rightPanel = MainWindow.Scope.Resolve<OrthodoxCommander>().RightPanel!;

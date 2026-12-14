@@ -92,8 +92,7 @@ public abstract class CopyOrMoveCommandBase : CatalogCommand<FileSystemCatalog, 
 
                 foreach (FileEntry entry in entries)
                 {
-                    contextCatalog.ShellSession.ExecuteNonQuery(
-                        CreateScript(entry.FullPath, intoDirectory ? destination / entry.Name : destination));
+                    contextCatalog.ShellSession.ExecuteNonQuery(CreateScript(entry.FullPath, destination));
                     done.Add(entry);
                 }
 
