@@ -113,6 +113,10 @@ public class RemoteConnectionTests : BashkaAppTestBase
                 File.SetUnixFileMode(readOnly,
                     UnixFileMode.UserRead | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
             FileSystemCatalog catalog = await OpenLeftPanel(new LoopbackConnection(), directory);
+            Assert.That(Assert.Throws<UserErrorException>(() => _ = new BashExecutor().PrepareScriptExecution(
+                        catalog.ShellSession.ShellConnection, "echo problem >&2; printf unterminated >&2; false")
+                    .ToArray())!
+                .Message, Is.EqualTo("problem" + Environment.NewLine + "unterminated"));
             var edit = scope.Resolve<EditFileCommand>();
 
             string[] copiesBefore = TemporaryCopies();
@@ -160,7 +164,7 @@ public class RemoteConnectionTests : BashkaAppTestBase
             await UITest.StringInput("changed ");
             await SaveAndExitNano();
             string message = Assert.ThrowsAsync<UserErrorException>(() => execution.WaitAsync(Timeout))!.Message;
-            Assert.That(message, Does.Contain("was not saved"));
+            Assert.That(message, Does.Contain("Permission denied"));
             string keptCopy = message[(message.IndexOf("kept: ", StringComparison.Ordinal) + "kept: ".Length)..];
             Assert.That(await File.ReadAllTextAsync(keptCopy), Is.EqualTo("changed protected\n"),
                 "changes are not lost when they can't be uploaded");

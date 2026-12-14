@@ -6,9 +6,9 @@ namespace Bashka.Plugins.Foundation.FileSystem;
 
 public class MoveCommand : CopyOrMoveCommandBase
 {
-    protected override string DialogTitle => "Enter file name";
+    protected override string Verb => "Rename or move";
 
-    protected override bool SourceIsGone => ToAnotherPanel;
+    protected override bool SourceIsGone => true;
 
     protected override ShellMultiScript CreateScript(CatalogPath sourcePath, CatalogPath destinationPath)
     {

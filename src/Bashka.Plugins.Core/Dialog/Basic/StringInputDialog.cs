@@ -38,8 +38,12 @@ public class StringInputDialog : DialogWithResultBase<string>
                 return;
             case InputValidationMode.NotEmpty:
                 if (string.IsNullOrWhiteSpace(newValue))
+                {
                     SetError("Input must not be empty");
-                return;
+                    return;
+                }
+
+                break;
             case InputValidationMode.FileName:
                 if (string.IsNullOrWhiteSpace(newValue))
                 {

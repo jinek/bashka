@@ -44,19 +44,15 @@ public class EditFileCommand(TextEditorSettings settings)
     /// </summary>
     private async Task EditCopyAsync(IPtyExecutor catalog, FileEntry entry, string editor)
     {
-        string title = ((ShellCatalog)catalog).ShellSession.ShellConnection.Title;
         DirectoryInfo directory = System.IO.Directory.CreateTempSubdirectory(BashkaHelpers.TemporaryDirectoryPrefix);
         string copyPath = Path.Combine(directory.FullName, entry.FullPath.Name);
         bool keepCopy = false;
         try
         {
-            await WorkerTaskFactory.StartNewWorkerTask(async (cancellationToken, _, _) =>
+            await WorkerTaskFactory.StartNewWorkerTask(
+                async (cancellationToken, _, _) =>
                 {
-                    byte[] original = Read(entry.FullPath);
-                    // a file which can't be read gives no output, editing nothing would replace it
-                    if (original.Length == 0 && entry.Size > 0)
-                        throw new UserErrorException($"{entry.FullPath} on {title} can't be read");
-                    await System.IO.File.WriteAllBytesAsync(copyPath, original, cancellationToken);
+                    await System.IO.File.WriteAllBytesAsync(copyPath, Read(entry.FullPath), cancellationToken);
                 }, $"Downloading {entry.Name}");
             DateTime downloadedAt = System.IO.File.GetLastWriteTimeUtc(copyPath);
 
@@ -71,10 +67,6 @@ public class EditFileCommand(TextEditorSettings settings)
             await WorkerTaskFactory.StartNewWorkerTask((_, _, _) =>
                 {
                     ((IWriteStreamCatalog)catalog).WriteStream(entry.FullPath, new MemoryStream(edited, false));
-                    // writing commands don't report failures, so the result is read back //todo: why?
-                    if (!Read(entry.FullPath).AsSpan().SequenceEqual(edited))
-                        throw new UserErrorException(
-                            $"{entry.FullPath} on {title} was not saved, it may be read-only.");
                     return Task.CompletedTask;
                 }, $"Uploading {entry.Name}");
             keepCopy = false;

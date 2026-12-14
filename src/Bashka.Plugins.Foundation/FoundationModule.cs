@@ -47,9 +47,9 @@ public sealed class FoundationModule : Module
         builder.RegisterFCommand<EditFileCommand, IPtyExecutor>(FunctionPage.Default, FunctionKey.F4, "Edit")
             .Keyed<ICommand>(ICommand.EditCommandKey);
         builder.RegisterFCommand<CopyStreamCommand, IReadStreamCatalog>(FunctionPage.Default, FunctionKey.F5, "CopyS");
-        builder.RegisterFCommand<CopyCommand, ShellCatalog>(FunctionPage.Default, FunctionKey.F5, "Copy");
-        builder.RegisterFCommand<MoveCommand, ShellCatalog>(FunctionPage.Default, FunctionKey.F6, "RenMov");
-        builder.RegisterFCommand<RenameCommand, ShellCatalog>(FunctionPage.Shift, FunctionKey.F6, "Rename");
+        builder.RegisterFCommand<CopyCommand, FileSystemCatalog>(FunctionPage.Default, FunctionKey.F5, "Copy");
+        builder.RegisterFCommand<MoveCommand, FileSystemCatalog>(FunctionPage.Default, FunctionKey.F6, "RenMov");
+        builder.RegisterFCommand<RenameCommand, FileSystemCatalog>(FunctionPage.Shift, FunctionKey.F6, "Rename");
         builder.RegisterFCommand<MkdirCommand, ShellCatalog>(FunctionPage.Default, FunctionKey.F7, "MkFold");
         builder.RegisterFCommand<AddFavoriteCommand, FileSystemCatalog>(FunctionPage.Alt, FunctionKey.F3, "+Fav");
         builder.RegisterFCommand<NewConnectionCommand, ConnectionsCatalog>(FunctionPage.Shift, FunctionKey.F4,

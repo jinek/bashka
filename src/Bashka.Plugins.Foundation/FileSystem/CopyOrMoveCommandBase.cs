@@ -6,13 +6,17 @@ using Bashka.Plugins.Core.Dialog.Abstract;
 using Bashka.Plugins.Core.Dialog.Basic;
 using Bashka.Plugins.Core.Scoping;
 using Bashka.Plugins.Core.Worker.Schedulers;
-using Bashka.Plugins.Foundation.ShellInteraction;
 using Bashka.Plugins.Foundation.ShellInteraction.Scripting;
+using Bashka.Plugins.Foundation.ShellInteraction.Scripting.Scripts;
 using JetBrains.Annotations;
 
 namespace Bashka.Plugins.Foundation.FileSystem;
 
-public abstract class CopyOrMoveCommandBase : CatalogCommand<ShellCatalog, FileEntry>
+/// <summary>
+///     Asks where to, like far2l: a new name or a path relative to the current directory.
+///     A path ending with "/" is a directory to put the entries into, it is created when missing
+/// </summary>
+public abstract class CopyOrMoveCommandBase : CatalogCommand<FileSystemCatalog, FileEntry>
 {
     protected CopyOrMoveCommandBase() : base(null, true, true)
     {
@@ -23,7 +27,7 @@ public abstract class CopyOrMoveCommandBase : CatalogCommand<ShellCatalog, FileE
     [AutoWire] public WorkerTaskFactory WorkerTaskFactory { get; [UsedImplicitly] internal set; } = null!;
 
     /// <summary>
-    ///     When false the entry stays in the current catalog, i.e. it is just renamed
+    ///     When true the directory of the other panel is suggested as the destination
     /// </summary>
     protected virtual bool ToAnotherPanel => true;
 
@@ -32,84 +36,99 @@ public abstract class CopyOrMoveCommandBase : CatalogCommand<ShellCatalog, FileE
     /// </summary>
     protected virtual bool SourceIsGone => false;
 
-    protected abstract string DialogTitle { get; }
+    protected abstract string Verb { get; }
+
+    protected override bool SupportsMultipleEntries => true;
 
     /// <summary>
-    ///     Renaming (staying in the same catalog) makes sense for a single entry only
+    ///     The script prints nothing when it succeeds, otherwise it prints the error
     /// </summary>
-    protected override bool SupportsMultipleEntries => ToAnotherPanel;
-
     protected abstract ShellMultiScript CreateScript(CatalogPath sourcePath, CatalogPath destinationPath);
 
-    public override bool CanExecute(CommandExecutionContext context)
+    /// <summary>
+    ///     Catalog of the other panel when it is on the same connection, so one shell reaches both
+    /// </summary>
+    protected static FileSystemCatalog? GetAnotherFileSystemCatalogIfSameConnection(CommandExecutionContext context)
     {
-        if (!base.CanExecute(context))
-            return false;
-
-        if (!ToAnotherPanel)
-            return true;
-
-        if (context.AnotherCatalog is not ShellCatalog shellCatalog)
-            return false;
-
-        return ((ShellCatalog)context.Catalog!)
-            .ShellSession
-            .ShellConnection
-            .IsEquivalentTo(shellCatalog.ShellSession.ShellConnection);
+        return context is
+               {
+                   Catalog: FileSystemCatalog catalog,
+                   AnotherCatalog: FileSystemCatalog anotherCatalog
+               }
+               && catalog.ShellSession.ShellConnection.IsEquivalentTo(anotherCatalog.ShellSession.ShellConnection)
+            ? anotherCatalog
+            : null;
     }
 
-    public override async Task ExecuteAsync(CatalogCommandContext<ShellCatalog, FileEntry> context)
+    public override async Task ExecuteAsync(CatalogCommandContext<FileSystemCatalog, FileEntry> context)
     {
         CommandExecutionContext innerContext = context.CommandExecutionContext;
-
-        ICatalog destinationCatalog = (ToAnotherPanel ? innerContext.AnotherCatalog : innerContext.Catalog)!;
-        IPanel destinationPanel = (ToAnotherPanel ? innerContext.AnotherPanel : innerContext.Panel)!;
-
+        var contextCatalog = (FileSystemCatalog)innerContext.Catalog!;
+        FileSystemCatalog? anotherCatalog = GetAnotherFileSystemCatalogIfSameConnection(innerContext);
         IReadOnlyList<FileEntry> entries = context.Entries;
+        string what = entries.Count == 1 ? entries[0].Name : $"{entries.Count} items";
 
-        string? singleFileName = null;
-        if (entries.Count == 1)
-        {
-            singleFileName =
-                await DialogProvider.ShowOkCancelDialogAsync(new StringInputDialog(DialogTitle,
-                    entries[0].Name));
-        }
-        else
-        {
-            bool confirmed = await DialogProvider.ShowDialogAsync(new OkCancelQuestionDialogContent("Confirm",
-                $"{(SourceIsGone ? "Move" : "Copy")} {entries.Count} items to {destinationCatalog.CurrentPath}?"));
-            if (!confirmed)
-                return;
-        }
+        CatalogPath suggestedDirectory = ToAnotherPanel && anotherCatalog?.CurrentPath is { IsRooted: true } path
+            ? path
+            : contextCatalog.CurrentPath!;
+        string suggestion = entries.Count == 1 && suggestedDirectory == contextCatalog.CurrentPath
+            ? entries[0].Name
+            : suggestedDirectory.Segments.IsEmpty
+                ? suggestedDirectory.ToString()
+                : $"{suggestedDirectory}/";
+        string input = await DialogProvider.ShowOkCancelDialogAsync(
+            new StringInputDialog($"{Verb} {what} to", suggestion, InputValidationMode.NotEmpty));
 
-        await WorkerTaskFactory.StartNewWorkerTask(async (_, _, _) =>
+        CatalogPath destination = contextCatalog.CurrentPath! / input;
+        bool intoDirectory = entries.Count > 1 || input.EndsWith('/');
+
+        var done = new List<FileEntry>();
+        try
         {
-            foreach (FileEntry entry in entries)
+            await WorkerTaskFactory.StartNewWorkerTask((_, _, _) =>
+                {
+                    if (intoDirectory)
+                        contextCatalog.ShellSession.ExecuteNonQuery(new MkdirMultiScript(destination));
+
+                    foreach (FileEntry entry in entries)
+                    {
+                        contextCatalog.ShellSession.ExecuteNonQuery(CreateScript(entry.FullPath, destination));
+                        done.Add(entry);
+                    }
+
+                    return Task.CompletedTask;
+                }, $"{Verb} {what}");
+        }
+        finally
+        {
+            foreach (FileEntry entry in done)
             {
-                CatalogPath destinationPath = destinationCatalog.CurrentPath! / (singleFileName ?? entry.Name);
-
-                ((ShellCatalog)innerContext.Catalog!)
-                    .ShellSession
-                    .ExecuteNonQuery(CreateScript(entry.FullPath, destinationPath));
+                entry.IsMarked = false;
+                if (SourceIsGone)
+                    entry.MarkMoved();
             }
-        });
 
-        foreach (FileEntry entry in entries)
-        {
-            if (SourceIsGone)
-                entry.MarkMoved();
-            entry.IsMarked = false;
+            CatalogPath newPath = intoDirectory ? destination / entries[0].Name : destination;
+            if (newPath.StartsWith(contextCatalog.CurrentPath!))
+                await ReloadPanelAsync(innerContext.Panel!, contextCatalog, newPath);
+            if (anotherCatalog != null)
+                await ReloadPanelAsync(innerContext.AnotherPanel!, anotherCatalog, newPath);
         }
+    }
 
-        await destinationCatalog.ReloadAsync();
+    /// <summary>
+    ///     Keeps the marks of the panel and puts its cursor on <paramref name="newPath" /> when it is there
+    /// </summary>
+    private static async Task ReloadPanelAsync(IPanel panel, ICatalog catalog, CatalogPath newPath)
+    {
+        string[] marked = [.. panel.MarkedEntries.Select(entry => entry.Name)];
+        await catalog.ReloadAsync();
 
-        if (singleFileName == null)
-            return;
+        foreach (Entry entry in catalog.Children.Where(entry => marked.Contains(entry.Name)))
+            entry.IsMarked = true;
 
-        Entry? newEntry =
-            destinationCatalog.Children.SingleOrDefault(child => child.Path == (CatalogPath)singleFileName);
-        if (newEntry == null) throw new UserErrorException("File was removed after this command");
-
-        destinationPanel.SelectedEntry = newEntry;
+        if (newPath.Parent == catalog.CurrentPath &&
+            catalog.Children.FirstOrDefault(entry => entry.Name == newPath.Name) is { } newEntry)
+            panel.SelectedEntry = newEntry;
     }
 }
