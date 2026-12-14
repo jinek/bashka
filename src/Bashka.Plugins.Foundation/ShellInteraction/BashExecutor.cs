@@ -13,7 +13,7 @@ public class BashExecutor : IScriptExecutor
         string commandId = Guid.NewGuid().ToString();
         string errorId = Guid.NewGuid().ToString();
         string input =
-            $$"""{ {{script}} ; } 2>"${__bashka_stderr:=$(mktemp)}"; __bashka_code=$?; while IFS= read -r __bashka_line; do echo "{{errorId}}$__bashka_line"; done < "$__bashka_stderr"; echo "{{commandId}} $__bashka_code" """;
+            $$"""{ {{script}} ; } 2>"${__bashka_stderr:=$(mktemp)}"; __bashka_code=$?; while IFS= read -r __bashka_line || [ -n "$__bashka_line" ]; do echo "{{errorId}}$__bashka_line"; done < "$__bashka_stderr"; echo "{{commandId}} $__bashka_code" """;
 
         IEnumerable<string> enumerable = shellConnection.PrepareExecution(input, string.Empty);
 
