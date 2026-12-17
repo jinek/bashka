@@ -116,10 +116,13 @@ public class RemoteConnectionTests : BashkaAppTestBase
             if (!OperatingSystem.IsWindows())
                 File.SetUnixFileMode(readOnly,
                     UnixFileMode.UserRead | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
-            FileSystemCatalog catalog =
-                await OpenLeftPanel(new LoopbackConnectionForTestsOnly(new LocalSystemShellConnection()), directory);
+            var connection = new LoopbackConnectionForTestsOnly(new LocalSystemShellConnection());
+            // a profile may make an unset variable an error
+            _ = new BashExecutor().PrepareScriptExecution(connection, "set -u").ToArray();
+            FileSystemCatalog catalog = await OpenLeftPanel(connection, directory);
             Assert.That(catalog.ShellSession.AvailableBackends!.Select(backend => backend.GetType()),
-                Is.EqualTo(new[] { typeof(BashExecutor) }), "the shell is recognized by what it answers");
+                Is.EqualTo(new[] { typeof(BashExecutor) }),
+                "the shell is recognized by what it answers, also when an unset variable is an error");
             Assert.That(Assert.Throws<UserErrorException>(() => _ = new BashExecutor().PrepareScriptExecution(
                         catalog.ShellSession.ShellConnection, "echo problem >&2; printf unterminated >&2; false")
                     .ToArray())!
@@ -308,10 +311,16 @@ public class RemoteConnectionTests : BashkaAppTestBase
         }
         finally
         {
-            if (sandboxExists)
-                await RemoveRemoteDirectory(connectionFile, new BashExecutor(), $"rm -r -- '{sandbox}'");
-            File.Delete(connectionFile);
-            Directory.Delete(localDirectory, true);
+            try
+            {
+                if (sandboxExists)
+                    await RemoveRemoteDirectory(connectionFile, new BashExecutor(), $"rm -r -- '{sandbox}'");
+            }
+            finally
+            {
+                File.Delete(connectionFile);
+                Directory.Delete(localDirectory, true);
+            }
         }
     }
 
@@ -331,7 +340,7 @@ public class RemoteConnectionTests : BashkaAppTestBase
         string sandbox = $"Bashka.Windows.{Guid.NewGuid():N}"[..23] + " don't $(throw) won’t";
         const string unicode = "Ünïcødé ж.txt";
         byte[] binary = [.. Enumerable.Range(0, 100_000).Select(index => (byte)(index * 7 % 256))];
-        CatalogPath? sandboxPath = null;
+        var sandboxExists = false;
         try
         {
             Directory.CreateDirectory(ConnectionsCatalog.ConnectionsDirectory);
@@ -362,7 +371,8 @@ public class RemoteConnectionTests : BashkaAppTestBase
             await UITest.StringInput(sandbox);
             await UITest.KeyInput(Key.Enter);
             await UITest.WaitText(Regex.Escape(sandbox));
-            CatalogPath path = sandboxPath = home / sandbox;
+            sandboxExists = true;
+            CatalogPath path = home / sandbox;
             await QuickSearchAndOpen(sandbox);
             await UITest.WaitBuffer(_ => remote.CurrentPath == path, "Sandbox is not opened");
 
@@ -385,6 +395,14 @@ public class RemoteConnectionTests : BashkaAppTestBase
                 session.ExecuteNonQuery(new MkdirMultiScript(path / "sub"));
                 session.ExecuteNonQuery(new CopyFileMultiScript(path / unicode, path / "copy.txt"));
                 session.ExecuteNonQuery(new MoveFileMultiScript(path / "copy.txt", path / "sub"));
+                session.ExecuteNonQuery(new CopyFileMultiScript(path / "sub", path / "sub copy"));
+                Assert.That(session.PrepareQuery(new CatShellMultiScript(path / "sub copy" / "copy.txt"))
+                        .Select(line => line.Line), Is.EqualTo(new[] { "unicode ж" }),
+                    "a directory is copied with its content");
+                session.ExecuteNonQuery(new TouchFileMultiScript(path / "empty"));
+                session.ExecuteNonQuery(new MoveFileMultiScript(path / "empty", path / "sub copy" / "copy.txt"));
+                Assert.That(session.PrepareQuery(new CatShellMultiScript(path / "sub copy" / "copy.txt")), Is.Empty,
+                    "a moved file replaces the one of its name");
                 session.ExecuteNonQuery(new TouchFileMultiScript(path / "touched"));
                 _ = new PowerShellExecutor().PrepareScriptExecution(connection,
                     $"[IO.File]::SetAttributes('{Escaped(path / "touched")}', 'Hidden, System')").ToArray();
@@ -422,7 +440,8 @@ public class RemoteConnectionTests : BashkaAppTestBase
             Assert.That(remote.Children.Select(entry => (entry.Name, entry.IsDirectory, entry.Size)), Is.EquivalentTo(
                 new[]
                 {
-                    (unicode, false, 11L), ("binary.bin", false, 100_000L), ("sub", true, 0L), ("touched", false, 7L)
+                    (unicode, false, 11L), ("binary.bin", false, 100_000L), ("sub", true, 0L), ("sub copy", true, 0L),
+                    ("touched", false, 7L)
                 }));
 
             await Dispatcher.UIThread.InvokeAsync(() => { execution = remote.NavigateBack(); });
@@ -433,14 +452,20 @@ public class RemoteConnectionTests : BashkaAppTestBase
             await UITest.WaitText($"delete {Regex.Escape(sandbox)}");
             await UITest.KeyInput(Key.Enter);
             await UITest.WaitText("DELETED");
-            sandboxPath = null;
+            sandboxExists = false;
         }
         finally
         {
-            if (sandboxPath != null)
-                await RemoveRemoteDirectory(connectionFile, new PowerShellExecutor(),
-                    $"Remove-Item -LiteralPath '{Escaped(sandboxPath)}' -Recurse -Force");
-            File.Delete(connectionFile);
+            try
+            {
+                if (sandboxExists)
+                    await RemoveRemoteDirectory(connectionFile, new PowerShellExecutor(),
+                        $"Remove-Item -LiteralPath '{PowerShellExecutor.EscapeSingleQuoted(sandbox)}' -Recurse -Force");
+            }
+            finally
+            {
+                File.Delete(connectionFile);
+            }
         }
 
         static string Escaped(CatalogPath path)

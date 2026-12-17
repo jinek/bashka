@@ -60,9 +60,9 @@ internal sealed class SshShellConnection : IShellConnection, IDisposable
         lock (_lock)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            IDisposable shell = OpenShell(CancellationToken.None);
-
             CancellationToken cancellationToken = WorkerTaskFactory.CurrentCancellationToken;
+            IDisposable shell = OpenShell(cancellationToken);
+
             if (cancellationToken.IsCancellationRequested)
                 throw new UserCancelException();
             using CancellationTokenRegistration registration = cancellationToken.Register(shell.Dispose);
@@ -138,7 +138,7 @@ internal sealed class SshShellConnection : IShellConnection, IDisposable
 
         try
         {
-            return _shell = StartShell(_client);
+            return _shell = StartShell(_client, cancellationToken);
         }
         catch (UserErrorException)
         {
@@ -184,7 +184,7 @@ internal sealed class SshShellConnection : IShellConnection, IDisposable
         }
     }
 
-    private IDisposable StartShell(SshClient client)
+    private IDisposable StartShell(SshClient client, CancellationToken cancellationToken)
     {
         ShellStream shellStream;
         try
@@ -203,26 +203,30 @@ internal sealed class SshShellConnection : IShellConnection, IDisposable
         // the login shell prints the message of the day before it reads commands.
         // $PSEdition is not set in a POSIX shell, cmd.exe and PowerShell print something after the id
         string greetingEnd = Guid.NewGuid().ToString();
+        TryWriteLine(shellStream, ShellHelper.AllowUnsetVariables);
         TryWriteLine(shellStream, $"echo {greetingEnd}$PSEdition");
         string? lastLine = null;
-        while (shellStream.ReadLine(client.ConnectionInfo.Timeout) is { } line)
-        {
-            if (line == greetingEnd)
+        using (cancellationToken.Register(shellStream.Dispose))
+            while (shellStream.ReadLine(client.ConnectionInfo.Timeout) is { } line)
             {
-                _shellInput = shellStream;
-                _shellOutput = new StreamReader(shellStream, Encoding.UTF8);
-                return shellStream;
+                if (line == greetingEnd)
+                {
+                    _shellInput = shellStream;
+                    _shellOutput = new StreamReader(shellStream, Encoding.UTF8);
+                    return shellStream;
+                }
+
+                if (line.StartsWith(greetingEnd, StringComparison.Ordinal))
+                {
+                    shellStream.Dispose();
+                    return StartPowerShell(client, cancellationToken);
+                }
+
+                lastLine = line;
             }
 
-            if (line.StartsWith(greetingEnd, StringComparison.Ordinal))
-            {
-                shellStream.Dispose();
-                return StartPowerShell(client);
-            }
-
-            lastLine = line;
-        }
-
+        if (cancellationToken.IsCancellationRequested)
+            throw new UserCancelException();
         string problem = shellStream.CanWrite ? "does not respond" : $"has exited: {lastLine}";
         shellStream.Dispose();
         throw new UserErrorException($"Shell of {Title} {problem}");
@@ -232,7 +236,7 @@ internal sealed class SshShellConnection : IShellConnection, IDisposable
     ///     Instead of a login shell which is not a POSIX one, like cmd.exe of Windows: it prints prompts and echoes
     ///     commands
     /// </summary>
-    private SshCommand StartPowerShell(SshClient client)
+    private SshCommand StartPowerShell(SshClient client, CancellationToken cancellationToken)
     {
         string error = string.Empty;
         foreach (string executable in PowerShellExecutor.Executables)
@@ -242,7 +246,7 @@ internal sealed class SshShellConnection : IShellConnection, IDisposable
             try
             {
                 // its end is read from the output, so the failure of the task is only observed
-                _ = command.ExecuteAsync().ContinueWith(execution => execution.Exception, TaskScheduler.Default);
+                _ = command.ExecuteAsync(cancellationToken).ContinueWith(execution => execution.Exception, TaskScheduler.Default);
                 input = command.CreateInputStream();
             }
             catch (SshException exception)
@@ -258,14 +262,24 @@ internal sealed class SshShellConnection : IShellConnection, IDisposable
 
             var output = new StreamReader(command.OutputStream, Encoding.UTF8);
             string started = Guid.NewGuid().ToString();
-            TryWriteLine(input, "echo " + started);
-            while (output.ReadLine() is { } line)
-                if (line == started)
-                {
-                    _shellInput = input;
-                    _shellOutput = output;
-                    return command;
-                }
+            using (var answering = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
+            using (answering.Token.Register(command.Dispose))
+            {
+                answering.CancelAfter(client.ConnectionInfo.Timeout);
+                TryWriteLine(input, "echo " + started);
+                while (output.ReadLine() is { } line)
+                    if (line == started)
+                    {
+                        _shellInput = input;
+                        _shellOutput = output;
+                        return command;
+                    }
+
+                if (cancellationToken.IsCancellationRequested)
+                    throw new UserCancelException();
+                if (answering.IsCancellationRequested)
+                    throw new UserErrorException($"{executable} on {Title} does not respond");
+            }
 
             // e.g. it's not installed, then the shell running it says so
             error = command.Error.Trim();

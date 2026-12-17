@@ -71,7 +71,9 @@ public class PowerShellTests : BashkaAppTestBase
             await UITest.KeyInput(Key.F7);
             await UITest.StringInput("made");
             await UITest.KeyInput(Key.Enter);
-            await UITest.WaitBuffer(_ => Directory.Exists(Path.Combine(directory, "made")), "Directory is not created");
+            await UITest.WaitBuffer(_ => Directory.Exists(Path.Combine(directory, "made")) &&
+                                         catalog.Children.Any(entry => entry.Name == "made"),
+                "Directory is not created");
             await QuickSearchAndSelect("made");
             await UITest.KeyInput(Key.F8);
             await UITest.WaitText("delete made\\?");
@@ -90,6 +92,13 @@ public class PowerShellTests : BashkaAppTestBase
                 session.ExecuteNonQuery(new MoveFileMultiScript(path / "copy.txt", path / "sub"));
                 Assert.That(File.ReadAllText(Path.Combine(directory, "sub", "copy.txt")),
                     Is.EqualTo("first\nsecond\n"));
+                session.ExecuteNonQuery(new CopyFileMultiScript(path / "sub", path / "sub copy"));
+                Assert.That(File.ReadAllText(Path.Combine(directory, "sub copy", "copy.txt")),
+                    Is.EqualTo("first\nsecond\n"), "a directory is copied with its content");
+                session.ExecuteNonQuery(new TouchFileMultiScript(path / "empty"));
+                session.ExecuteNonQuery(new MoveFileMultiScript(path / "empty", path / "sub copy" / "copy.txt"));
+                Assert.That(new FileInfo(Path.Combine(directory, "sub copy", "copy.txt")).Length, Is.Zero,
+                    "a moved file replaces the one of its name");
                 session.ExecuteNonQuery(new TouchFileMultiScript(path / "touched"));
                 using (var stream = new MemoryStream(binary))
                 {

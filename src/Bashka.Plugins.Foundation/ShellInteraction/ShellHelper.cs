@@ -6,6 +6,8 @@ namespace Bashka.Plugins.Foundation.ShellInteraction;
 
 public static class ShellHelper
 {
+    internal const string AllowUnsetVariables = "set +u";
+
     public static ShellScriptAttribute BestMatch(IEnumerable<IScriptExecutor> availableBackends,
         ShellMultiScript shellMultiScript, out IScriptExecutor scriptExecutor)
     {
@@ -30,7 +32,7 @@ public static class ShellHelper
     internal static string EchoPowerShellEdition(IShellConnection shellConnection)
     {
         string id = Guid.NewGuid().ToString();
-        return TextAfter(id, ReadThrough(shellConnection, $"echo {id}$PSEdition", id).Last());
+        return TextAfter(id, ReadThrough(shellConnection, $"{AllowUnsetVariables}; echo {id}$PSEdition", id).Last());
     }
 
     /// <summary>
