@@ -267,7 +267,7 @@ internal sealed class SshShellConnection : IShellConnection, IDisposable
             string started = Guid.NewGuid().ToString();
             using (var answering = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
             {
-                var ready = false;
+                bool ready = false;
                 using (answering.Token.Register(command.Dispose))
                 {
                     answering.CancelAfter(client.ConnectionInfo.Timeout);
