@@ -27,7 +27,7 @@ public class PowerShellTests : BashkaAppTestBase
     {
         string pwsh = OperatingSystem.IsWindows() ? "pwsh.exe" : "pwsh";
         if (!(Environment.GetEnvironmentVariable("PATH") ?? string.Empty).Split(Path.PathSeparator)
-                .Any(directory => File.Exists(Path.Combine(directory, pwsh))))
+            .Any(directory => File.Exists(Path.Combine(directory, pwsh))))
             Assert.Ignore("pwsh is required for this scenario.");
         await UITest.WaitNoText("Processing");
         string directory = Path.Combine(Path.GetTempPath(), $"Bashka.Pwsh.{Guid.NewGuid():N}");
@@ -39,7 +39,8 @@ public class PowerShellTests : BashkaAppTestBase
             await File.WriteAllTextAsync(notes, "first\nsecond\n");
             await File.WriteAllTextAsync(Path.Combine(directory, "Ünïcødé.txt"), "unicode\n");
             // not the local system connection: the shell is recognized by what it answers
-            var connection = new LoopbackConnectionForTestsOnly(new LocalSystemShellConnection(PowerShellExecutor.PowerShellKey));
+            var connection =
+                new LoopbackConnectionForTestsOnly(new LocalSystemShellConnection(PowerShellExecutor.PowerShellKey));
             await Dispatcher.UIThread.InvokeAsync(() => Commander.RecreatePanel(Commander.LeftPanel, connection));
             await UITest.WaitBuffer(_ => LeftPanel.CurrentCatalog is FileSystemCatalog { CurrentPath: not null },
                 "Panel is not opened");
@@ -89,7 +90,10 @@ public class PowerShellTests : BashkaAppTestBase
                     Is.EqualTo("first\nsecond\n"));
                 session.ExecuteNonQuery(new TouchFileMultiScript(path / "touched"));
                 using (var stream = new MemoryStream(binary))
+                {
                     catalog.WriteStream(path / "binary.bin", stream);
+                }
+
                 using (Stream stream = catalog.ReadStream(path / "binary.bin"))
                 using (var content = new MemoryStream())
                 {

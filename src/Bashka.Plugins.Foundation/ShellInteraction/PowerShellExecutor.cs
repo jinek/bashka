@@ -9,14 +9,14 @@ public class PowerShellExecutor : IScriptExecutor
     public const string PowerShellKey = "pwsh";
 
     /// <summary>
-    ///     PowerShell 7, or else Windows PowerShell which comes with Windows
-    /// </summary>
-    internal static readonly IReadOnlyList<string> Executables = ["pwsh", "powershell"];
-
-    /// <summary>
     ///     Commands are read from the input, with no prompts
     /// </summary>
     internal const string Arguments = "-NoLogo -NoProfile -NonInteractive -Command -";
+
+    /// <summary>
+    ///     PowerShell 7, or else Windows PowerShell which comes with Windows
+    /// </summary>
+    internal static readonly IReadOnlyList<string> Executables = ["pwsh", "powershell"];
 
     /// <exception cref="UserErrorException">The script failed, the message is its errors</exception>
     public IEnumerable<string> PrepareScriptExecution(IShellConnection shellConnection, string script)

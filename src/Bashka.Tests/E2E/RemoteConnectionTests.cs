@@ -366,9 +366,15 @@ public class RemoteConnectionTests : BashkaAppTestBase
             await Task.Run(() =>
             {
                 using (var stream = new MemoryStream(Encoding.UTF8.GetBytes("unicode ж\n")))
+                {
                     remote.WriteStream(path / unicode, stream);
+                }
+
                 using (var stream = new MemoryStream(binary))
+                {
                     remote.WriteStream(path / "binary.bin", stream);
+                }
+
                 Assert.That(Read(remote, "binary.bin"), Is.EqualTo(binary));
                 Assert.That(session.PrepareQuery(new CatShellMultiScript(path / unicode)).Select(line => line.Line),
                     Is.EqualTo(new[] { "unicode ж" }));
@@ -380,7 +386,10 @@ public class RemoteConnectionTests : BashkaAppTestBase
                 _ = new PowerShellExecutor().PrepareScriptExecution(connection,
                     $"[IO.File]::SetAttributes('{path / "touched"}', 'Hidden, System')").ToArray();
                 using (var stream = new MemoryStream("edited\n"u8.ToArray()))
+                {
                     remote.WriteStream(path / "touched", stream);
+                }
+
                 Assert.That(session.PrepareQuery(new CatShellMultiScript(path / "touched")).Select(line => line.Line),
                     Is.EqualTo(new[] { "edited" }), "hidden and system files are written too");
                 Assert.That(Assert.Throws<UserErrorException>(() => session.ExecuteNonQuery(
