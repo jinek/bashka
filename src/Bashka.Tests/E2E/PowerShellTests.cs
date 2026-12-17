@@ -30,7 +30,9 @@ public class PowerShellTests : BashkaAppTestBase
             .Any(directory => File.Exists(Path.Combine(directory, pwsh))))
             Assert.Ignore("pwsh is required for this scenario.");
         await UITest.WaitNoText("Processing");
-        string directory = Path.Combine(Path.GetTempPath(), $"Bashka.Pwsh.{Guid.NewGuid():N}");
+        // a subexpression after quotes, it would run if the paths were not escaped
+        string directory = Path.Combine(Path.GetTempPath(),
+            $"Bashka.Pwsh.{Guid.NewGuid():N} don't $(throw) won’t");
         Directory.CreateDirectory(Path.Combine(directory, "sub"));
         string notes = Path.Combine(directory, "notes with spaces.txt");
         byte[] binary = [.. Enumerable.Range(0, 100_000).Select(index => (byte)(index * 7 % 256))];

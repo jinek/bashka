@@ -9,6 +9,9 @@ namespace Bashka.Plugins.Archives.Bsdtar.Scripts;
 ///     <paramref name="QuotedEntryNames" /> is a space separated list of already quoted names relative to
 ///     <paramref name="WorkingDirectory" />.
 /// </summary>
-[ShellScript(typeof(BashExecutor), """cd "{0}" && bsdtar -caf "{1}" -- {2}""")]
+[ShellScript(typeof(BashExecutor), "cd '{0}' && bsdtar -caf '{1}' -- {2}")]
 public record BsdtarCreateShellMultiScript(CatalogPath WorkingDirectory, string ArchivePath, string QuotedEntryNames)
-    : AttributedShellMultiScript(WorkingDirectory, ArchivePath, QuotedEntryNames);
+    : AttributedShellMultiScript(
+        BashExecutor.EscapeSingleQuoted(WorkingDirectory.ToString()),
+        BashExecutor.EscapeSingleQuoted(ArchivePath),
+        QuotedEntryNames);

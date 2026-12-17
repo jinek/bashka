@@ -7,6 +7,14 @@ public class BashExecutor : IScriptExecutor
 {
     public const string BashKey = "bash";
 
+    /// <summary>
+    ///     Text to put between single quotes, where the shell expands nothing
+    /// </summary>
+    public static string EscapeSingleQuoted(string text)
+    {
+        return text.Replace("'", "'\"'\"'", StringComparison.Ordinal);
+    }
+
     /// <exception cref="UserErrorException">The script exited with non-zero code, the message is its stderr</exception>
     public IEnumerable<string> PrepareScriptExecution(IShellConnection shellConnection, string script)
     {

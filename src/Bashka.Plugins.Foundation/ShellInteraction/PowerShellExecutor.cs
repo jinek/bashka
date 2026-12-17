@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using Bashka.Plugins.Core.Abstract;
 using Bashka.Plugins.Core.Abstract.Surrounding;
 
@@ -9,14 +10,22 @@ public class PowerShellExecutor : IScriptExecutor
     public const string PowerShellKey = "pwsh";
 
     /// <summary>
+    ///     PowerShell 7, or else Windows PowerShell which comes with Windows
+    /// </summary>
+    internal static readonly IReadOnlyList<string> Executables = ["pwsh", "powershell"];
+
+    /// <summary>
     ///     Commands are read from the input, with no prompts
     /// </summary>
     internal const string Arguments = "-NoLogo -NoProfile -NonInteractive -Command -";
 
     /// <summary>
-    ///     PowerShell 7, or else Windows PowerShell which comes with Windows
+    ///     Text to put between single quotes, which typographic quotes end too
     /// </summary>
-    internal static readonly IReadOnlyList<string> Executables = ["pwsh", "powershell"];
+    public static string EscapeSingleQuoted(string text)
+    {
+        return Regex.Replace(text, "['\u2018-\u201B]", "$0$0");
+    }
 
     /// <exception cref="UserErrorException">The script failed, the message is its errors</exception>
     public IEnumerable<string> PrepareScriptExecution(IShellConnection shellConnection, string script)

@@ -9,9 +9,12 @@ namespace Bashka.Plugins.Archives.Bsdtar.Scripts;
 ///     into the destination directory. <paramref name="QuotedEntryPatterns" /> is a space separated list of already quoted
 ///     patterns.
 /// </summary>
-[ShellScript(typeof(BashExecutor), """mkdir -p "{1}" && bsdtar -xf "{0}" -C "{1}" {2}""")]
+[ShellScript(typeof(BashExecutor), "mkdir -p '{1}' && bsdtar -xf '{0}' -C '{1}' {2}")]
 public record BsdtarExtractToDirectoryShellMultiScript(
     CatalogPath ArchivePath,
     CatalogPath DestinationDirectory,
     string QuotedEntryPatterns)
-    : AttributedShellMultiScript(ArchivePath, DestinationDirectory, QuotedEntryPatterns);
+    : AttributedShellMultiScript(
+        BashExecutor.EscapeSingleQuoted(ArchivePath.ToString()),
+        BashExecutor.EscapeSingleQuoted(DestinationDirectory.ToString()),
+        QuotedEntryPatterns);

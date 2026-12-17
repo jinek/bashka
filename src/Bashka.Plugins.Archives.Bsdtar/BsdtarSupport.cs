@@ -1,3 +1,5 @@
+using Bashka.Plugins.Foundation.ShellInteraction;
+
 namespace Bashka.Plugins.Archives.Bsdtar;
 
 internal static class BsdtarSupport
@@ -14,7 +16,7 @@ internal static class BsdtarSupport
 
     public static string Quote(string path)
     {
-        return $"\"{path}\"";
+        return $"'{BashExecutor.EscapeSingleQuoted(path)}'";
     }
 
     public static string QuoteJoin(IEnumerable<string> paths)

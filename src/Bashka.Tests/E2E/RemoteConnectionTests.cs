@@ -1,6 +1,7 @@
 //DUPFINDER_ignore
 
 using System.Text;
+using System.Text.RegularExpressions;
 using Autofac;
 using Avalonia.Input;
 using Avalonia.Threading;
@@ -101,7 +102,8 @@ public class RemoteConnectionTests : BashkaAppTestBase
     {
         if (!File.Exists("/usr/bin/nano")) Assert.Ignore("nano is required for this scenario.");
         await UITest.WaitNoText("Processing");
-        string directory = Path.Combine(Path.GetTempPath(), $"Bashka.Remote.{Guid.NewGuid():N}");
+        // a substitution after a quote, it would run if the paths were not escaped
+        string directory = Path.Combine(Path.GetTempPath(), $"Bashka.Remote.{Guid.NewGuid():N} don't $(throw)");
         Directory.CreateDirectory(directory);
         string notes = Path.Combine(directory, "notes with spaces.txt");
         string readOnly = Path.Combine(directory, "read only.txt");
@@ -325,7 +327,8 @@ public class RemoteConnectionTests : BashkaAppTestBase
         await UITest.WaitNoText("Processing");
         string name = $"Win{Guid.NewGuid():N}"[..11];
         string connectionFile = Path.Combine(ConnectionsCatalog.ConnectionsDirectory, name + ".ini");
-        string sandbox = $"Bashka.Windows.{Guid.NewGuid():N}";
+        // a subexpression after quotes, it would run if the paths were not escaped
+        string sandbox = $"Bashka.Windows.{Guid.NewGuid():N}"[..23] + " don't $(throw) won’t";
         const string unicode = "Ünïcødé ж.txt";
         byte[] binary = [.. Enumerable.Range(0, 100_000).Select(index => (byte)(index * 7 % 256))];
         CatalogPath? sandboxPath = null;
@@ -358,7 +361,7 @@ public class RemoteConnectionTests : BashkaAppTestBase
             await UITest.KeyInput(Key.F7);
             await UITest.StringInput(sandbox);
             await UITest.KeyInput(Key.Enter);
-            await UITest.WaitText(sandbox);
+            await UITest.WaitText(Regex.Escape(sandbox));
             CatalogPath path = sandboxPath = home / sandbox;
             await QuickSearchAndOpen(sandbox);
             await UITest.WaitBuffer(_ => remote.CurrentPath == path, "Sandbox is not opened");
@@ -384,7 +387,7 @@ public class RemoteConnectionTests : BashkaAppTestBase
                 session.ExecuteNonQuery(new MoveFileMultiScript(path / "copy.txt", path / "sub"));
                 session.ExecuteNonQuery(new TouchFileMultiScript(path / "touched"));
                 _ = new PowerShellExecutor().PrepareScriptExecution(connection,
-                    $"[IO.File]::SetAttributes('{path / "touched"}', 'Hidden, System')").ToArray();
+                    $"[IO.File]::SetAttributes('{Escaped(path / "touched")}', 'Hidden, System')").ToArray();
                 using (var stream = new MemoryStream("edited\n"u8.ToArray()))
                 {
                     remote.WriteStream(path / "touched", stream);
@@ -404,7 +407,8 @@ public class RemoteConnectionTests : BashkaAppTestBase
 
                 session.ExecuteNonQuery(new MkdirMultiScript(path / "holder"));
                 _ = new PowerShellExecutor().PrepareScriptExecution(connection,
-                        $"New-Item -ItemType Junction -Path '{path / "holder" / "link"}' -Target '{path / "sub"}'")
+                        $"New-Item -ItemType Junction -Path '{Escaped(path / "holder" / "link")}' " +
+                        $"-Target '{Escaped(path / "sub")}'")
                     .ToArray();
                 session.ExecuteNonQuery(new DeleteFileOrDirShellMultiScript(true, path / "holder"));
                 Assert.That(session.PrepareQuery(new CatShellMultiScript(path / "sub" / "copy.txt"))
@@ -426,7 +430,7 @@ public class RemoteConnectionTests : BashkaAppTestBase
             Entry sandboxEntry = remote.Children.Single(entry => entry.Name == sandbox);
             await Dispatcher.UIThread.InvokeAsync(() => LeftPanel.SelectedEntry = sandboxEntry);
             await UITest.KeyInput(Key.F8);
-            await UITest.WaitText($"delete {sandbox}");
+            await UITest.WaitText($"delete {Regex.Escape(sandbox)}");
             await UITest.KeyInput(Key.Enter);
             await UITest.WaitText("DELETED");
             sandboxPath = null;
@@ -435,8 +439,13 @@ public class RemoteConnectionTests : BashkaAppTestBase
         {
             if (sandboxPath != null)
                 await RemoveRemoteDirectory(connectionFile, new PowerShellExecutor(),
-                    $"Remove-Item -LiteralPath '{sandboxPath}' -Recurse -Force");
+                    $"Remove-Item -LiteralPath '{Escaped(sandboxPath)}' -Recurse -Force");
             File.Delete(connectionFile);
+        }
+
+        static string Escaped(CatalogPath path)
+        {
+            return PowerShellExecutor.EscapeSingleQuoted(path.ToString());
         }
     }
 
