@@ -45,6 +45,8 @@ public class FileSystemCatalog : ShellCatalog, IReadStreamCatalog, IWriteStreamC
 
     public override string Title => CurrentPath?.ToString() ?? "File System";
 
+    public override PathStyle PathStyle => ShellSession.PathStyle;
+
     //public override string Title => Path.GetPathRoot(CurrentPath) ?? " ";
 
     public virtual Task<CatalogPath> ResolveCurrentPathAsync()
@@ -84,11 +86,13 @@ public class FileSystemCatalog : ShellCatalog, IReadStreamCatalog, IWriteStreamC
     private IEnumerable<Entry> GetDrives()
     {
         var logicalDrivesShellMultiScript = new GetLogicalDrivesShellMultiScript();
+        // the shell is asked for it, which can't be done while it lists drives
+        PathStyle pathStyle = PathStyle;
 
         Entry[] result = ShellSession.PrepareQuery(logicalDrivesShellMultiScript).Select(rawDrive =>
                 new Entry
                 {
-                    Path = CatalogPath.Parse(rawDrive.Target, PathStyle),
+                    Path = CatalogPath.Parse(rawDrive.Target, pathStyle),
                     Name = rawDrive.Target,
                     TimeStamp = DateTime.Now,
                     IsDirectory = true,
@@ -96,7 +100,7 @@ public class FileSystemCatalog : ShellCatalog, IReadStreamCatalog, IWriteStreamC
                 })
             .ToArray();
 
-        Entry? linuxRoot = result.SingleOrDefault(entry => entry.Path is { IsRooted: true, Segments.IsEmpty: true });
+        Entry? linuxRoot = result.FirstOrDefault(entry => entry.Path is { IsRooted: true, Segments.IsEmpty: true });
         return linuxRoot != null
             ? new[] { linuxRoot }.Union(result.Where(entry => entry != linuxRoot)).ToArray()
             : result;

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Net.Sockets;
+using System.Text;
 using Bashka.Plugins.Core.Abstract;
 using Bashka.Plugins.Core.Abstract.Surrounding;
 using Bashka.Plugins.Core.Worker.Schedulers;
@@ -20,7 +21,14 @@ internal sealed class SshShellConnection : IShellConnection, IDisposable
     private SshClient? _client;
     private bool _disposed;
     private SftpClient? _sftpClient;
-    private ShellStream? _shellStream;
+
+    /// <summary>
+    ///     <see cref="ShellStream" /> of the login shell or <see cref="SshCommand" /> running PowerShell instead of it
+    /// </summary>
+    private IDisposable? _shell;
+
+    private Stream _shellInput = Stream.Null;
+    private StreamReader _shellOutput = StreamReader.Null;
 
     /// <exception cref="UserErrorException">Connection or authentication failed</exception>
     public SshShellConnection(SshConnectionSettings settings, CancellationToken cancellationToken)
@@ -40,7 +48,7 @@ internal sealed class SshShellConnection : IShellConnection, IDisposable
     public void Dispose()
     {
         _disposed = true;
-        _shellStream?.Dispose();
+        _shell?.Dispose();
         _client?.Dispose();
         _sftpClient?.Dispose();
     }
@@ -52,17 +60,17 @@ internal sealed class SshShellConnection : IShellConnection, IDisposable
         lock (_lock)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            ShellStream shellStream = OpenShell(CancellationToken.None);
+            IDisposable shell = OpenShell(CancellationToken.None);
 
             CancellationToken cancellationToken = WorkerTaskFactory.CurrentCancellationToken;
             if (cancellationToken.IsCancellationRequested)
                 throw new UserCancelException();
-            using CancellationTokenRegistration registration = cancellationToken.Register(shellStream.Dispose);
+            using CancellationTokenRegistration registration = cancellationToken.Register(shell.Dispose);
 
             Debug.WriteLine("> " + input);
-            TryWriteLine(shellStream, input);
+            TryWriteLine(_shellInput, input);
 
-            while (shellStream.ReadLine() is { } line)
+            while (_shellOutput.ReadLine() is { } line)
             {
                 Debug.WriteLine("< " + line);
                 yield return line;
@@ -114,13 +122,14 @@ internal sealed class SshShellConnection : IShellConnection, IDisposable
         }
     }
 
-    private ShellStream OpenShell(CancellationToken cancellationToken)
+    private IDisposable OpenShell(CancellationToken cancellationToken)
     {
-        if (_shellStream is { CanWrite: true } && _client is { IsConnected: true })
-            return _shellStream;
+        // the stream the shell writes to is closed together with its channel
+        if (_shell != null && _shellOutput.BaseStream.CanWrite && _client is { IsConnected: true })
+            return _shell;
 
-        _shellStream?.Dispose();
-        _shellStream = null;
+        _shell?.Dispose();
+        _shell = null;
         if (_client is not { IsConnected: true })
         {
             _client?.Dispose();
@@ -129,7 +138,7 @@ internal sealed class SshShellConnection : IShellConnection, IDisposable
 
         try
         {
-            return _shellStream = StartShell(_client);
+            return _shell = StartShell(_client);
         }
         catch (UserErrorException)
         {
@@ -175,7 +184,7 @@ internal sealed class SshShellConnection : IShellConnection, IDisposable
         }
     }
 
-    private ShellStream StartShell(SshClient client)
+    private IDisposable StartShell(SshClient client)
     {
         ShellStream shellStream;
         try
@@ -191,14 +200,26 @@ internal sealed class SshShellConnection : IShellConnection, IDisposable
         // ReSharper disable once AccessToDisposedClosure I guess it throws
         shellStream.ErrorOccurred += (_, _) => shellStream.Dispose();
 
-        // the login shell prints the message of the day before it reads commands
+        // the login shell prints the message of the day before it reads commands.
+        // $PSEdition is not set in a POSIX shell, cmd.exe and PowerShell print something after the id
         string greetingEnd = Guid.NewGuid().ToString();
-        TryWriteLine(shellStream, "echo " + greetingEnd);
+        TryWriteLine(shellStream, $"echo {greetingEnd}$PSEdition");
         string? lastLine = null;
         while (shellStream.ReadLine(client.ConnectionInfo.Timeout) is { } line)
         {
             if (line == greetingEnd)
+            {
+                _shellInput = shellStream;
+                _shellOutput = new StreamReader(shellStream, Encoding.UTF8);
                 return shellStream;
+            }
+
+            if (line.StartsWith(greetingEnd, StringComparison.Ordinal))
+            {
+                shellStream.Dispose();
+                return StartPowerShell(client);
+            }
+
             lastLine = line;
         }
 
@@ -208,13 +229,62 @@ internal sealed class SshShellConnection : IShellConnection, IDisposable
     }
 
     /// <summary>
+    ///     Instead of a login shell which is not a POSIX one, like cmd.exe of Windows: it prints prompts and echoes
+    ///     commands
+    /// </summary>
+    private SshCommand StartPowerShell(SshClient client)
+    {
+        string error = string.Empty;
+        foreach (string executable in PowerShellExecutor.Executables)
+        {
+            SshCommand command = client.CreateCommand(executable + " " + PowerShellExecutor.Arguments);
+            Stream input;
+            try
+            {
+                // its end is read from the output, so the failure of the task is only observed
+                _ = command.ExecuteAsync().ContinueWith(execution => execution.Exception, TaskScheduler.Default);
+                input = command.CreateInputStream();
+            }
+            catch (SshException exception)
+            {
+                command.Dispose();
+                throw new UserErrorException($"Could not start {executable} on {Title}: {exception.Message}");
+            }
+            catch (InvalidOperationException)
+            {
+                // it has exited already
+                input = Stream.Null;
+            }
+
+            var output = new StreamReader(command.OutputStream, Encoding.UTF8);
+            string started = Guid.NewGuid().ToString();
+            TryWriteLine(input, "echo " + started);
+            while (output.ReadLine() is { } line)
+                if (line == started)
+                {
+                    _shellInput = input;
+                    _shellOutput = output;
+                    return command;
+                }
+
+            // e.g. it's not installed, then the shell running it says so
+            error = command.Error.Trim();
+            command.Dispose();
+        }
+
+        throw new UserErrorException(
+            $"{string.Join(" or ", PowerShellExecutor.Executables)} must be installed on {Title}: {error}");
+    }
+
+    /// <summary>
     ///     Writing fails when the shell is closed, then reading returns nothing and the missing output reports it
     /// </summary>
-    private static void TryWriteLine(ShellStream shellStream, string line)
+    private static void TryWriteLine(Stream stream, string line)
     {
         try
         {
-            shellStream.WriteLine(line);
+            stream.Write(Encoding.UTF8.GetBytes(line + "\n"));
+            stream.Flush();
         }
         catch (ObjectDisposedException)
         {

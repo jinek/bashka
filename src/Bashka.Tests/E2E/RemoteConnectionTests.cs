@@ -1,5 +1,6 @@
 //DUPFINDER_ignore
 
+using System.Text;
 using Autofac;
 using Avalonia.Input;
 using Avalonia.Threading;
@@ -12,6 +13,7 @@ using Bashka.Plugins.Core.Orthodox;
 using Bashka.Plugins.Foundation;
 using Bashka.Plugins.Foundation.FileSystem;
 using Bashka.Plugins.Foundation.ShellInteraction;
+using Bashka.Plugins.Foundation.ShellInteraction.Scripting.Scripts;
 using Bashka.Tests.Helpers;
 
 namespace Bashka.Tests.E2E;
@@ -112,7 +114,10 @@ public class RemoteConnectionTests : BashkaAppTestBase
             if (!OperatingSystem.IsWindows())
                 File.SetUnixFileMode(readOnly,
                     UnixFileMode.UserRead | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
-            FileSystemCatalog catalog = await OpenLeftPanel(new LoopbackConnection(), directory);
+            FileSystemCatalog catalog =
+                await OpenLeftPanel(new LoopbackConnection(new LocalSystemShellConnection()), directory);
+            Assert.That(catalog.ShellSession.AvailableBackends!.Select(backend => backend.GetType()),
+                Is.EqualTo(new[] { typeof(BashExecutor) }), "the shell is recognized by what it answers");
             Assert.That(Assert.Throws<UserErrorException>(() => _ = new BashExecutor().PrepareScriptExecution(
                         catalog.ShellSession.ShellConnection, "echo problem >&2; printf unterminated >&2; false")
                     .ToArray())!
@@ -302,16 +307,134 @@ public class RemoteConnectionTests : BashkaAppTestBase
         finally
         {
             if (sandboxExists)
-                await RemoveRemoteDirectory(connectionFile, sandbox);
+                await RemoveRemoteDirectory(connectionFile, new BashExecutor(), $"rm -r -- '{sandbox}'");
             File.Delete(connectionFile);
             Directory.Delete(localDirectory, true);
         }
     }
 
     /// <summary>
+    ///     Windows server whose login shell is cmd.exe,
+    ///     BASHKA_TEST_WINDOWS_SSH_CONNECTION is the path of its connection file
+    /// </summary>
+    [Test]
+    public async Task WindowsServerIsBrowsedAndEditedThroughPowerShell()
+    {
+        string settings = Environment.GetEnvironmentVariable("BASHKA_TEST_WINDOWS_SSH_CONNECTION") ?? string.Empty;
+        if (settings.Length == 0) Assert.Ignore("BASHKA_TEST_WINDOWS_SSH_CONNECTION is not set.");
+        await UITest.WaitNoText("Processing");
+        string name = $"Win{Guid.NewGuid():N}"[..11];
+        string connectionFile = Path.Combine(ConnectionsCatalog.ConnectionsDirectory, name + ".ini");
+        string sandbox = $"Bashka.Windows.{Guid.NewGuid():N}";
+        const string unicode = "Ünïcødé ж.txt";
+        byte[] binary = [.. Enumerable.Range(0, 100_000).Select(index => (byte)(index * 7 % 256))];
+        CatalogPath? sandboxPath = null;
+        try
+        {
+            Directory.CreateDirectory(ConnectionsCatalog.ConnectionsDirectory);
+            File.Copy(settings, connectionFile);
+
+            await UITest.WaitBuffer(_ => LeftPanel.Roots.Any(), "Roots are not loaded");
+            await Dispatcher.UIThread.InvokeAsync(() =>
+                LeftPanel.SelectedRoot = LeftPanel.Roots.Single(entry => entry.Name == "SSH"));
+            await UITest.WaitText(name);
+            await QuickSearchAndOpen(name);
+            await UITest.WaitBuffer(_ => LeftPanel.ShellConnection is not LocalSystemShellConnection &&
+                                         LeftPanel.CurrentCatalog is FileSystemCatalog { Children: var children } &&
+                                         children.Any(),
+                "Left panel is not connected to the server");
+            IShellConnection connection = LeftPanel.ShellConnection;
+            var remote = (FileSystemCatalog)LeftPanel.CurrentCatalog!;
+            ShellSession session = remote.ShellSession;
+            Assert.That(session.AvailableBackends!.Select(backend => backend.GetType()),
+                Is.EqualTo(new[] { typeof(PowerShellExecutor) }), "cmd.exe is replaced by PowerShell");
+            Assert.That(remote.PathStyle, Is.EqualTo(PathStyle.Windows));
+            CatalogPath home = remote.CurrentPath!;
+            string drive = home.ToString()[..3];
+            Assert.That(drive, Does.Match(@"^[A-Za-z]:\\$"));
+            await UITest.WaitBuffer(_ => LeftPanel.Roots.Any(entry => entry.Name == drive),
+                "Drives of the server are not listed");
+
+            await UITest.KeyInput(Key.F7);
+            await UITest.StringInput(sandbox);
+            await UITest.KeyInput(Key.Enter);
+            await UITest.WaitText(sandbox);
+            CatalogPath path = sandboxPath = home / sandbox;
+            await QuickSearchAndOpen(sandbox);
+            await UITest.WaitBuffer(_ => remote.CurrentPath == path, "Sandbox is not opened");
+
+            await Task.Run(() =>
+            {
+                using (var stream = new MemoryStream(Encoding.UTF8.GetBytes("unicode ж\n")))
+                    remote.WriteStream(path / unicode, stream);
+                using (var stream = new MemoryStream(binary))
+                    remote.WriteStream(path / "binary.bin", stream);
+                Assert.That(Read(remote, "binary.bin"), Is.EqualTo(binary));
+                Assert.That(session.PrepareQuery(new CatShellMultiScript(path / unicode)).Select(line => line.Line),
+                    Is.EqualTo(new[] { "unicode ж" }));
+
+                session.ExecuteNonQuery(new MkdirMultiScript(path / "sub"));
+                session.ExecuteNonQuery(new CopyFileMultiScript(path / unicode, path / "copy.txt"));
+                session.ExecuteNonQuery(new MoveFileMultiScript(path / "copy.txt", path / "sub"));
+                session.ExecuteNonQuery(new TouchFileMultiScript(path / "touched"));
+                _ = new PowerShellExecutor().PrepareScriptExecution(connection,
+                    $"[IO.File]::SetAttributes('{path / "touched"}', 'Hidden, System')").ToArray();
+                using (var stream = new MemoryStream("edited\n"u8.ToArray()))
+                    remote.WriteStream(path / "touched", stream);
+                Assert.That(session.PrepareQuery(new CatShellMultiScript(path / "touched")).Select(line => line.Line),
+                    Is.EqualTo(new[] { "edited" }), "hidden and system files are written too");
+                Assert.That(Assert.Throws<UserErrorException>(() => session.ExecuteNonQuery(
+                        new DeleteFileOrDirShellMultiScript(false, path / "missing")))!.Message,
+                    Does.Contain("does not exist"));
+                Assert.That(Assert.Throws<UserErrorException>(() => _ = session.PrepareQuery(
+                        new ReadBase64ShellMultiScript(path / "missing")).ToArray())!.Message,
+                    Does.StartWith("Could not find file"), "the failure of .NET is told as it is");
+                Assert.That(Assert.Throws<UserErrorException>(() => _ = new PowerShellExecutor()
+                        .PrepareScriptExecution(connection, "cmd /c exit 3").ToArray())!.Message,
+                    Does.EndWith("exited with code 3"));
+
+                session.ExecuteNonQuery(new MkdirMultiScript(path / "holder"));
+                _ = new PowerShellExecutor().PrepareScriptExecution(connection,
+                        $"New-Item -ItemType Junction -Path '{path / "holder" / "link"}' -Target '{path / "sub"}'")
+                    .ToArray();
+                session.ExecuteNonQuery(new DeleteFileOrDirShellMultiScript(true, path / "holder"));
+                Assert.That(session.PrepareQuery(new CatShellMultiScript(path / "sub" / "copy.txt"))
+                        .Select(line => line.Line), Is.EqualTo(new[] { "unicode ж" }),
+                    "the junction is deleted, not the directory it points to");
+            });
+
+            var execution = Task.CompletedTask;
+            await Dispatcher.UIThread.InvokeAsync(() => { execution = remote.ReloadAsync(); });
+            await execution.WaitAsync(Timeout);
+            Assert.That(remote.Children.Select(entry => (entry.Name, entry.IsDirectory, entry.Size)), Is.EquivalentTo(
+                new[]
+                {
+                    (unicode, false, 11L), ("binary.bin", false, 100_000L), ("sub", true, 0L), ("touched", false, 7L)
+                }));
+
+            await Dispatcher.UIThread.InvokeAsync(() => { execution = remote.NavigateBack(); });
+            await execution.WaitAsync(Timeout);
+            Entry sandboxEntry = remote.Children.Single(entry => entry.Name == sandbox);
+            await Dispatcher.UIThread.InvokeAsync(() => LeftPanel.SelectedEntry = sandboxEntry);
+            await UITest.KeyInput(Key.F8);
+            await UITest.WaitText($"delete {sandbox}");
+            await UITest.KeyInput(Key.Enter);
+            await UITest.WaitText("DELETED");
+            sandboxPath = null;
+        }
+        finally
+        {
+            if (sandboxPath != null)
+                await RemoveRemoteDirectory(connectionFile, new PowerShellExecutor(),
+                    $"Remove-Item -LiteralPath '{sandboxPath}' -Recurse -Force");
+            File.Delete(connectionFile);
+        }
+    }
+
+    /// <summary>
     ///     Through a new connection, as the one of the panel may be broken by the failure
     /// </summary>
-    private static async Task RemoveRemoteDirectory(string connectionFile, string directory)
+    private static async Task RemoveRemoteDirectory(string connectionFile, IScriptExecutor executor, string script)
     {
         ConnectionsCatalog catalog = null!;
         var execution = Task.CompletedTask;
@@ -328,7 +451,7 @@ public class RemoteConnectionTests : BashkaAppTestBase
             IShellConnection connection = entry.ConnectionFactory(CancellationToken.None);
             try
             {
-                _ = new BashExecutor().PrepareScriptExecution(connection, $"rm -r -- '{directory}'").ToArray();
+                _ = executor.PrepareScriptExecution(connection, script).ToArray();
             }
             finally
             {
@@ -390,31 +513,5 @@ public class RemoteConnectionTests : BashkaAppTestBase
             execution = Commander.RightPanel!.CurrentCatalog!.NavigateAsync((CatalogPath)directory);
         });
         await execution.WaitAsync(Timeout);
-    }
-
-    /// <summary>
-    ///     Local shell which is not the default connection, so files are treated as remote ones
-    /// </summary>
-    private sealed class LoopbackConnection : IShellConnection, IDisposable
-    {
-        private readonly LocalSystemShellConnection _shell = new();
-
-        public void Dispose()
-        {
-            _shell.Dispose();
-        }
-
-        public string Title => "Loopback";
-        public byte MessageIdHitCount => _shell.MessageIdHitCount;
-
-        public IEnumerable<string> PrepareExecution(string command, string parameter)
-        {
-            return _shell.PrepareExecution(command, parameter);
-        }
-
-        public bool IsEquivalentTo(object another)
-        {
-            return ReferenceEquals(this, another);
-        }
     }
 }

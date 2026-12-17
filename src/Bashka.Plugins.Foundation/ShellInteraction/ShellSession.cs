@@ -1,5 +1,7 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Text.RegularExpressions;
+using Bashka.Helpers;
 using Bashka.Plugins.Core.Abstract;
 using Bashka.Plugins.Core.Scoping;
 using Bashka.Plugins.Foundation.ShellInteraction.Scripting;
@@ -10,8 +12,7 @@ namespace Bashka.Plugins.Foundation.ShellInteraction;
 public sealed class ShellSession : BaseObject, IDisposable
 {
     // todo: all this logic must be rewritten
-    private readonly IEnumerable<IScriptExecutor>
-        _allExecutors; //todo: all this stuff really can work only when one executor registered
+    private readonly IEnumerable<IScriptExecutor> _allExecutors;
 
     public ShellSession( /*IComponentContext componentContext, todo: delete this parameter*/
         IEnumerable<IScriptExecutor> allExecutors, IShellConnection shellConnection)
@@ -21,6 +22,15 @@ public sealed class ShellSession : BaseObject, IDisposable
     }
 
     public IShellConnection ShellConnection { get; }
+
+    /// <summary>
+    ///     Style of paths of the system the shell works on
+    /// </summary>
+    [field: MaybeNull]
+    public PathStyle PathStyle => field ??=
+        ExecuteScalar(new GetDirectorySeparatorShellMultiScript()).Line == PathStyle.Windows.Separator.ToString()
+            ? PathStyle.Windows
+            : PathStyle.Posix;
 
     /// <summary>
     ///     Null if not determined yet. You can enforce it by calling <see cref="DetermineShell" />
@@ -101,6 +111,6 @@ public sealed class ShellSession : BaseObject, IDisposable
 
     public void DetermineShell()
     {
-        AvailableBackends = _allExecutors.Where(executor => executor.CanExecute).ToArray();
+        AvailableBackends = _allExecutors.Where(executor => executor.CanExecute(ShellConnection)).ToArray();
     }
 }

@@ -18,7 +18,10 @@ public class BashExecutor : IScriptExecutor
         return ShellHelper.ReadScriptOutput(shellConnection, script, input, commandId, errorId);
     }
 
-    public bool CanExecute => true; //todo: check if bash is here
+    public bool CanExecute(IShellConnection shellConnection)
+    {
+        return ShellHelper.EchoPowerShellEdition(shellConnection).Length == 0;
+    }
 
     public bool CanExecuteBackend(Type scriptExecutorType)
     {
