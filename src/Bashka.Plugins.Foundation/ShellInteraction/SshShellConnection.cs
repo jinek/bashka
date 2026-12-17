@@ -266,22 +266,26 @@ internal sealed class SshShellConnection : IShellConnection, IDisposable
             var output = new StreamReader(command.OutputStream, Encoding.UTF8);
             string started = Guid.NewGuid().ToString();
             using (var answering = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
-            using (answering.Token.Register(command.Dispose))
             {
-                answering.CancelAfter(client.ConnectionInfo.Timeout);
-                TryWriteLine(input, "echo " + started);
-                while (output.ReadLine() is { } line)
-                    if (line == started)
-                    {
-                        _shellInput = input;
-                        _shellOutput = output;
-                        return command;
-                    }
+                var ready = false;
+                using (answering.Token.Register(command.Dispose))
+                {
+                    answering.CancelAfter(client.ConnectionInfo.Timeout);
+                    TryWriteLine(input, "echo " + started);
+                    while (!ready && output.ReadLine() is { } line)
+                        ready = line == started;
+                }
 
                 if (cancellationToken.IsCancellationRequested)
                     throw new UserCancelException();
                 if (answering.IsCancellationRequested)
                     throw new UserErrorException($"{executable} on {Title} does not respond");
+                if (ready)
+                {
+                    _shellInput = input;
+                    _shellOutput = output;
+                    return command;
+                }
             }
 
             // e.g. it's not installed, then the shell running it says so
