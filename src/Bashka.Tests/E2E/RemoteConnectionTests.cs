@@ -340,7 +340,7 @@ public class RemoteConnectionTests : BashkaAppTestBase
         string sandbox = $"Bashka.Windows.{Guid.NewGuid():N}"[..23] + " don't $(throw) won’t";
         const string unicode = "Ünïcødé ж.txt";
         byte[] binary = [.. Enumerable.Range(0, 100_000).Select(index => (byte)(index * 7 % 256))];
-        var sandboxExists = false;
+        bool sandboxExists = false;
         try
         {
             Directory.CreateDirectory(ConnectionsCatalog.ConnectionsDirectory);

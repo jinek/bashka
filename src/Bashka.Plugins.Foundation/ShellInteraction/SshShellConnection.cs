@@ -207,6 +207,7 @@ internal sealed class SshShellConnection : IShellConnection, IDisposable
         TryWriteLine(shellStream, $"echo {greetingEnd}$PSEdition");
         string? lastLine = null;
         using (cancellationToken.Register(shellStream.Dispose))
+        {
             while (shellStream.ReadLine(client.ConnectionInfo.Timeout) is { } line)
             {
                 if (line == greetingEnd)
@@ -224,6 +225,7 @@ internal sealed class SshShellConnection : IShellConnection, IDisposable
 
                 lastLine = line;
             }
+        }
 
         if (cancellationToken.IsCancellationRequested)
             throw new UserCancelException();
@@ -246,7 +248,8 @@ internal sealed class SshShellConnection : IShellConnection, IDisposable
             try
             {
                 // its end is read from the output, so the failure of the task is only observed
-                _ = command.ExecuteAsync(cancellationToken).ContinueWith(execution => execution.Exception, TaskScheduler.Default);
+                _ = command.ExecuteAsync(cancellationToken)
+                    .ContinueWith(execution => execution.Exception, TaskScheduler.Default);
                 input = command.CreateInputStream();
             }
             catch (SshException exception)
