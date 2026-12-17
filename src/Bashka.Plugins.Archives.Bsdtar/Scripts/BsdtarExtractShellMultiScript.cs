@@ -5,6 +5,8 @@ using Bashka.Plugins.Foundation.ShellInteraction.Scripting.Scripts;
 
 namespace Bashka.Plugins.Archives.Bsdtar.Scripts;
 
-[ShellScript(typeof(BashExecutor), """bsdtar -xOf "{0}" "{1}" && echo""", "^(?<Line>.+)$")]
+[ShellScript(typeof(BashExecutor), "bsdtar -xOf '{0}' '{1}' && echo", "^(?<Line>.+)$")]
 public record BsdtarExtractShellMultiScript(CatalogPath ArchivePath, CatalogPath EntryPath)
-    : AttributedShellMultiScript<CatLine>(ArchivePath, EntryPath);
+    : AttributedShellMultiScript<CatLine>(
+        BashExecutor.EscapeSingleQuoted(ArchivePath.ToString()),
+        BashExecutor.EscapeSingleQuoted(EntryPath.ToString()));

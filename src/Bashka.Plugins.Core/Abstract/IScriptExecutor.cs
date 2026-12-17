@@ -2,7 +2,8 @@ namespace Bashka.Plugins.Core.Abstract;
 
 public interface IScriptExecutor
 {
-    bool CanExecute { get; }
+    bool CanExecute(IShellConnection shellConnection);
+
     IEnumerable<string> PrepareScriptExecution(IShellConnection shellConnection, string script);
     bool CanExecuteBackend(Type scriptExecutorType);
 }

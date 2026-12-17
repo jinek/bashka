@@ -4,7 +4,7 @@ using JetBrains.Annotations;
 
 namespace Bashka.Plugins.Foundation.ShellInteraction.Scripting;
 
-[AttributeUsage(AttributeTargets.Class)]
+[AttributeUsage(AttributeTargets.Class, AllowMultiple = true)]
 public sealed class ShellScriptAttribute : Attribute
 {
     public ShellScriptAttribute(Type executorType, string scriptFormat, [RegexPattern] string? parseExpression = null)

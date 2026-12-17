@@ -11,6 +11,7 @@ public class LineBrushWorkaroundTests : BashkaAppTestBase
     [Test]
     public async Task LineBrushIsStillGivenToTheRenderThreadAsItIs()
     {
+        await UITest.WaitNoText("Processing");
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
             var lineBrush = new LineBrush();

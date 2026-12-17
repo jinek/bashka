@@ -19,6 +19,8 @@ public sealed class FoundationModule : Module
         builder.RegisterEnterCommand<SwitchConnectionCommand>();
 
         builder.FullRegister<BashExecutor, IScriptExecutor>().Keyed<IScriptExecutor>(BashExecutor.BashKey);
+        builder.FullRegister<PowerShellExecutor, IScriptExecutor>()
+            .Keyed<IScriptExecutor>(PowerShellExecutor.PowerShellKey);
         builder.RegisterType<ShellSession>().AsSelf();
         builder.RegisterType<ShellSession>()
             .Keyed<ShellSession>(IShellConnection.DefaultShellConnectionKey)

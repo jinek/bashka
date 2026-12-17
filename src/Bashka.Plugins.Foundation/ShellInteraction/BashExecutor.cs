@@ -15,41 +15,24 @@ public class BashExecutor : IScriptExecutor
         string input =
             $$"""{ {{script}} ; } 2>"${__bashka_stderr:=$(mktemp)}"; __bashka_code=$?; while IFS= read -r __bashka_line || [ -n "$__bashka_line" ]; do echo "{{errorId}}$__bashka_line"; done < "$__bashka_stderr"; echo "{{commandId}} $__bashka_code" """;
 
-        IEnumerable<string> enumerable = shellConnection.PrepareExecution(input, string.Empty);
-
-        var errors = new List<string>();
-        byte hit = 0;
-        foreach (string line in enumerable)
-            if (line.Contains(commandId))
-            {
-                hit++;
-                if (hit < shellConnection.MessageIdHitCount)
-                    continue;
-
-                string code = line[(line.IndexOf(commandId, StringComparison.Ordinal) + commandId.Length)..].Trim();
-                if (code != "0")
-                    throw new UserErrorException(errors.Count > 0
-                        ? string.Join(Environment.NewLine, errors)
-                        : $"{script} exited with code {code}");
-                yield break;
-            }
-            else if (line.StartsWith(errorId, StringComparison.Ordinal))
-            {
-                errors.Add(line[errorId.Length..]);
-            }
-            else
-            {
-                yield return line;
-            }
-
-        // output ended before the script did
-        throw new UserErrorException($"Connection to {shellConnection.Title} is lost");
+        return ShellHelper.ReadScriptOutput(shellConnection, script, input, commandId, errorId);
     }
 
-    public bool CanExecute => true; //todo: check if bash is here
+    public bool CanExecute(IShellConnection shellConnection)
+    {
+        return ShellHelper.EchoPowerShellEdition(shellConnection).Length == 0;
+    }
 
     public bool CanExecuteBackend(Type scriptExecutorType)
     {
         return GetType().IsAssignableTo(scriptExecutorType);
+    }
+
+    /// <summary>
+    ///     Text to put between single quotes, where the shell expands nothing
+    /// </summary>
+    public static string EscapeSingleQuoted(string text)
+    {
+        return text.Replace("'", "'\"'\"'", StringComparison.Ordinal);
     }
 }
