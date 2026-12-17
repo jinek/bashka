@@ -39,7 +39,7 @@ public class PowerShellTests : BashkaAppTestBase
             await File.WriteAllTextAsync(notes, "first\nsecond\n");
             await File.WriteAllTextAsync(Path.Combine(directory, "Ünïcødé.txt"), "unicode\n");
             // not the local system connection: the shell is recognized by what it answers
-            var connection = new LoopbackConnection(new LocalSystemShellConnection(PowerShellExecutor.PowerShellKey));
+            var connection = new LoopbackConnectionForTestsOnly(new LocalSystemShellConnection(PowerShellExecutor.PowerShellKey));
             await Dispatcher.UIThread.InvokeAsync(() => Commander.RecreatePanel(Commander.LeftPanel, connection));
             await UITest.WaitBuffer(_ => LeftPanel.CurrentCatalog is FileSystemCatalog { CurrentPath: not null },
                 "Panel is not opened");

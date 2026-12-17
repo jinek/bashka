@@ -1,31 +1,59 @@
+using System.ComponentModel;
 using System.Diagnostics;
+using System.Text;
 using Bashka.Plugins.Core.Abstract;
+using Bashka.Plugins.Core.Abstract.Surrounding;
 using Bashka.Plugins.Core.Scoping;
 
 namespace Bashka.Plugins.Foundation.ShellInteraction;
 
 public class LocalSystemShellConnection : BaseObject, IShellConnection, IDisposable
 {
+    /// <summary>
+    ///     <see cref="Win32Exception.NativeErrorCode" /> of a program which is not found: ENOENT of Linux and macOS,
+    ///     ERROR_FILE_NOT_FOUND of Windows
+    /// </summary>
+    private const int ProgramNotFound = 2;
+
     private readonly object _lock = new();
     private readonly Process _shellProcess;
 
-    public LocalSystemShellConnection()
+    public LocalSystemShellConnection() : this(OperatingSystem.IsWindows()
+        ? PowerShellExecutor.PowerShellKey
+        : BashExecutor.BashKey)
     {
-        _shellProcess = new Process
+    }
+
+    /// <param name="scriptExecutorKey">Key of <see cref="IScriptExecutor" /> whose shell is started</param>
+    /// <exception cref="UserErrorException">The shell is not installed or does not start</exception>
+    public LocalSystemShellConnection(string scriptExecutorKey)
+    {
+        var encoding = new UTF8Encoding(false);
+        var startInfo = new ProcessStartInfo
         {
-            StartInfo = new ProcessStartInfo
-            {
-                FileName = "/bin/bash", // for Linux and MacOS
-                // FileName = "cmd.exe", // for Windows //todo: 
-                RedirectStandardInput = true,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                UseShellExecute = false,
-                CreateNoWindow = true
-            }
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            StandardInputEncoding = encoding,
+            StandardOutputEncoding = encoding,
+            UseShellExecute = false,
+            CreateNoWindow = true
         };
 
-        _shellProcess.Start();
+        IReadOnlyList<string> fileNames;
+        if (scriptExecutorKey == PowerShellExecutor.PowerShellKey)
+        {
+            fileNames = PowerShellExecutor.Executables;
+            startInfo.Arguments = PowerShellExecutor.Arguments;
+            // otherwise the console prints terminal control sequences into the output
+            startInfo.Environment["TERM"] = "dumb";
+        }
+        else
+        {
+            fileNames = ["/bin/bash"];
+        }
+
+        _shellProcess = StartFirstInstalled(startInfo, fileNames);
     }
 
     public void Dispose()
@@ -64,5 +92,32 @@ public class LocalSystemShellConnection : BaseObject, IShellConnection, IDisposa
             {
                 _shellProcess.Dispose();
             }
+    }
+
+    /// <exception cref="UserErrorException">
+    ///     None of <paramref name="fileNames" /> is installed, or the one found does not start
+    /// </exception>
+    private static Process StartFirstInstalled(ProcessStartInfo startInfo, IReadOnlyList<string> fileNames)
+    {
+        string error = string.Empty;
+        foreach (string fileName in fileNames)
+        {
+            startInfo.FileName = fileName;
+            var process = new Process { StartInfo = startInfo };
+            try
+            {
+                process.Start();
+                return process;
+            }
+            catch (Win32Exception exception)
+            {
+                process.Dispose();
+                if (exception.NativeErrorCode != ProgramNotFound)
+                    throw new UserErrorException(exception.Message);
+                error = exception.Message;
+            }
+        }
+
+        throw new UserErrorException($"{string.Join(" or ", fileNames)} must be installed: {error}");
     }
 }

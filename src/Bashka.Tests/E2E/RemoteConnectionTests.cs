@@ -115,7 +115,7 @@ public class RemoteConnectionTests : BashkaAppTestBase
                 File.SetUnixFileMode(readOnly,
                     UnixFileMode.UserRead | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
             FileSystemCatalog catalog =
-                await OpenLeftPanel(new LoopbackConnection(new LocalSystemShellConnection()), directory);
+                await OpenLeftPanel(new LoopbackConnectionForTestsOnly(new LocalSystemShellConnection()), directory);
             Assert.That(catalog.ShellSession.AvailableBackends!.Select(backend => backend.GetType()),
                 Is.EqualTo(new[] { typeof(BashExecutor) }), "the shell is recognized by what it answers");
             Assert.That(Assert.Throws<UserErrorException>(() => _ = new BashExecutor().PrepareScriptExecution(
